@@ -156,11 +156,14 @@ src/
 
 Khi nhận một task/feature mới (ví dụ: *Quản lý khóa học `/courses`*), thành viên hoặc AI Agent thực hiện tuần tự các bước sau:
 
-### Bước 1: Tạo nhánh mới từ `dev`
+### Bước 1: Tạo GitHub Issue & nhánh mới từ `dev`
+- **Tạo GitHub Issue** (trước khi code hoặc ngay sau khi code xong trước khi mở PR) tại [New issue](https://github.com/DungHienSEP490/CMLS_WEB/issues/new/choose) theo mẫu chuẩn [`feat(tour): implement smart search and filter api for tour catalog (TEMPLATE) #1`](https://github.com/DungHienSEP490/CMLS_WEB/issues/1).
+- Tạo nhánh mới từ `dev` (có thể gắn số Issue vào tên nhánh):
+
 ```bash
 git checkout dev
 git pull origin dev
-git checkout -b feat/course-management
+git checkout -b feat/12-course-management
 ```
 
 ### Bước 2: Tạo cấu trúc thư mục feature (Colocation)
@@ -221,8 +224,9 @@ Kiểm tra trực quan trên trình duyệt (`npm run dev`):
 - Giao diện hiển thị tốt ở cả **Light Mode** và **Dark Mode**.
 - Responsive hoạt động ổn trên Desktop và Mobile.
 
-### Bước 7: Commit & Tạo Pull Request
-Commit theo chuẩn trong [GIT_CONVENTIONS.md](./GIT_CONVENTIONS.md), push nhánh và tạo PR vào nhánh `dev`.
+### Bước 7: Commit, tạo Issue (nếu chưa tạo) & Tạo Pull Request
+- Nếu chưa tạo Issue ở Bước 1, tạo ngay tại [New issue](https://github.com/DungHienSEP490/CMLS_WEB/issues/new/choose) theo template `#1`.
+- Commit theo chuẩn trong [GIT_CONVENTIONS.md](./GIT_CONVENTIONS.md), gắn `Closes #<issue-number>`, push nhánh và tạo PR vào nhánh `dev`.
 
 ---
 
@@ -230,6 +234,7 @@ Commit theo chuẩn trong [GIT_CONVENTIONS.md](./GIT_CONVENTIONS.md), push nhán
 
 Trước khi báo hoàn thành task, đảm bảo đã đáp ứng đủ các mục sau:
 
+- [ ] Đã tạo GitHub Issue (trước hoặc ngay sau khi code xong) tại [New issue](https://github.com/DungHienSEP490/CMLS_WEB/issues/new/choose) theo mẫu `feat(tour): implement smart search and filter api for tour catalog (TEMPLATE) #1`.
 - [ ] Đã checkout từ `dev` mới nhất và đặt tên nhánh đúng chuẩn `<type>/<short-description>`.
 - [ ] Không cài thêm thư viện ngoài khi chưa cần thiết hoặc chưa hỏi ý kiến team.
 - [ ] Code đặt đúng vị trí (colocate trong `src/pages/...`, chỉ đưa vào `shared`/`ui` khi tái sử dụng).

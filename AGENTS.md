@@ -99,6 +99,7 @@ Path alias: `@/*` → `src/*`.
 
 ## Git & Boundaries
 
+- Always create a GitHub Issue (before coding or right after finishing, before opening a PR) via [New issue](https://github.com/DungHienSEP490/CMLS_WEB/issues/new/choose) following template [`feat(tour): implement smart search and filter api for tour catalog (TEMPLATE) #1`](https://github.com/DungHienSEP490/CMLS_WEB/issues/1), and link it (`Closes #<issue-number>`) in commits/PRs.
 - Always branch from `dev` using `<type>/<short-description>` and commit using Conventional Commits (see `docs/GIT_CONVENTIONS.md`). Never push directly to `main` or `dev`.
 - Ask before installing new npm packages.
 - Promote code to `components/shared` or `components/ui` only when genuinely reused across routes.

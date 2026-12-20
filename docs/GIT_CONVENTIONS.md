@@ -4,7 +4,18 @@ Tài liệu quy ước sử dụng Git (Branch, Commit Message, Pull Request) ch
 
 ---
 
-## 1. Chiến lược nhánh (Branching Workflow)
+## 1. Quy ước tạo GitHub Issue
+
+**Bắt buộc:** Trước khi bắt đầu code (khuyến khích) **hoặc ngay sau khi code xong** (trước khi tạo Pull Request), thành viên/AI Agent phải tạo một GitHub Issue để theo dõi công việc:
+
+- **Tạo Issue mới tại:** [New issue](https://github.com/DungHienSEP490/CMLS_WEB/issues/new/choose)
+- **Mẫu Issue chuẩn tham khảo:** [`feat(tour): implement smart search and filter api for tour catalog (TEMPLATE) #1`](https://github.com/DungHienSEP490/CMLS_WEB/issues/1)
+- **Tiêu đề Issue:** viết theo chuẩn Conventional Commits `<type>(<scope>): <short-description>` (ví dụ: `feat(tour): implement smart search and filter api for tour catalog`).
+- **Liên kết Issue:** dùng số `#<issue-number>` trong tên nhánh (tuỳ chọn, ví dụ `feat/12-tour-smart-search`), trong footer commit (`Closes #<issue-number>`) và trong mục `Related Issues` của Pull Request.
+
+---
+
+## 2. Chiến lược nhánh (Branching Workflow)
 
 Dự án sử dụng 2 nhánh chính:
 
@@ -14,26 +25,30 @@ Dự án sử dụng 2 nhánh chính:
 ### Quy trình bắt buộc khi bắt đầu một task mới
 
 ```bash
+# 0. Tạo GitHub Issue theo template #1 tại:
+#    https://github.com/DungHienSEP490/CMLS_WEB/issues/new/choose
+#    (có thể tạo trước khi code hoặc ngay sau khi code xong trước khi mở PR)
+
 # 1. Chuyển sang nhánh dev và kéo code mới nhất
 git checkout dev
 git pull origin dev
 
 # 2. Tạo nhánh mới từ dev theo quy ước
-git checkout -b feat/user-management-table
+git checkout -b feat/12-user-management-table
 
 # 3. Code, kiểm tra lint & build, commit theo Conventional Commits
 npm run lint
 npm run build
 git add -A
-git commit -m "feat(users): add user management data table"
+git commit -m "feat(users): add user management data table" -m "Closes #12"
 
 # 4. Push nhánh lên remote và tạo Pull Request vào nhánh dev
-git push -u origin feat/user-management-table
+git push -u origin feat/12-user-management-table
 ```
 
 ---
 
-## 2. Quy ước đặt tên Branch
+## 3. Quy ước đặt tên Branch
 
 ### Format
 
@@ -64,7 +79,7 @@ git push -u origin feat/user-management-table
 
 ---
 
-## 3. Quy ước Commit Message
+## 4. Quy ước Commit Message
 
 ### Format tổng quát
 
@@ -122,9 +137,9 @@ git push -u origin feat/user-management-table
 
 ---
 
-## 4. Template cho từng loại Commit
+## 5. Template cho từng loại Commit
 
-### 4.1 `feat` — Thêm tính năng mới
+### 5.1 `feat` — Thêm tính năng mới
 
 ```text
 feat(<scope>): <add what feature>
@@ -135,7 +150,7 @@ feat(<scope>): <add what feature>
 Closes #<issue-number>
 ```
 
-### 4.2 `fix` — Sửa lỗi
+### 5.2 `fix` — Sửa lỗi
 
 ```text
 fix(<scope>): <what bug is fixed>
@@ -147,7 +162,7 @@ Fix: <cách xử lý.>
 Fixes #<issue-number>
 ```
 
-### 4.3 `refactor` — Tái cấu trúc
+### 5.3 `refactor` — Tái cấu trúc
 
 ```text
 refactor(<scope>): <what is refactored>
@@ -156,7 +171,7 @@ refactor(<scope>): <what is refactored>
 <Hành vi đối với người dùng không thay đổi.>
 ```
 
-### 4.4 `BREAKING CHANGE` — Thay đổi không tương thích ngược
+### 5.4 `BREAKING CHANGE` — Thay đổi không tương thích ngược
 
 Thêm dấu `!` sau `type`/`scope` **hoặc** thêm mục `BREAKING CHANGE:` ở footer:
 
@@ -169,7 +184,7 @@ instead of raw token string. Update all callers accordingly.
 
 ---
 
-## 5. Quy ước Pull Request (PR)
+## 6. Quy ước Pull Request (PR)
 
 ### Quy tắc chung
 - **1 PR = 1 mục đích duy nhất** (không gom nhiều tính năng không liên quan vào cùng 1 PR).
@@ -202,6 +217,7 @@ instead of raw token string. Update all callers accordingly.
 Closes #<issue-number>
 
 ## Checklist
+- [ ] Đã tạo và liên kết GitHub Issue theo template `#1` ([New issue](https://github.com/DungHienSEP490/CMLS_WEB/issues/new/choose))
 - [ ] Code tuân thủ quy ước trong `docs/PROJECT_OVERVIEW.md`
 - [ ] Branch & Commit tuân thủ `docs/GIT_CONVENTIONS.md`
 - [ ] Đã chạy `npm run lint` và `npm run build` thành công
@@ -211,7 +227,7 @@ Closes #<issue-number>
 
 ---
 
-## 6. Cheat Sheet nhanh
+## 7. Cheat Sheet nhanh
 
 ```text
 BRANCH:  <type>/<short-description>          (lowercase, dấu -, <= 50 chars)
