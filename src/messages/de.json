@@ -48,6 +48,8 @@
       "createInvoice": "Rechnung erstellen",
       "transactions": "Transaktionen",
       "singleTransaction": "Einzelne Transaktion",
+      "users": "Benutzerverwaltung",
+      "auditLogs": "Audit-Protokolle",
       "calendar": "Kalender",
       "userProfile": "Benutzerprofil",
       "task": "Aufgaben",

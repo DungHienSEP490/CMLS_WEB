@@ -48,6 +48,8 @@
       "createInvoice": "Create Invoice",
       "transactions": "Transactions",
       "singleTransaction": "Single Transaction",
+      "users": "User Management",
+      "auditLogs": "Audit Logs",
       "calendar": "Calendar",
       "userProfile": "User Profile",
       "task": "Task",

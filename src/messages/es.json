@@ -48,6 +48,8 @@
       "createInvoice": "Crear factura",
       "transactions": "Transacciones",
       "singleTransaction": "Transacción individual",
+      "users": "Gestión de usuarios",
+      "auditLogs": "Registros de auditoría",
       "calendar": "Calendario",
       "userProfile": "Perfil de usuario",
       "task": "Tareas",

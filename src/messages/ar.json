@@ -48,6 +48,8 @@
       "createInvoice": "إنشاء فاتورة",
       "transactions": "المعاملات",
       "singleTransaction": "معاملة واحدة",
+      "users": "إدارة المستخدمين",
+      "auditLogs": "سجلات التدقيق",
       "calendar": "التقويم",
       "userProfile": "الملف الشخصي",
       "task": "المهام",
