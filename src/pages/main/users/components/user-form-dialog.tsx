@@ -11,7 +11,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
   createUserSchema,
@@ -38,7 +38,7 @@ const ROLES: UserRole[] = [
 const LICENSE_CLASSES: DriverLicenseClass[] = ["B2", "C", "D", "E", "FC"];
 
 const selectClassName =
-  "h-11 w-full rounded-[10px] border border-gray-300 bg-white px-3.5 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+  "h-11 w-full cursor-pointer rounded-[10px] border border-slate-300 bg-white px-3.5 text-sm text-slate-800 shadow-theme-xs outline-hidden transition-colors duration-150 focus:border-slate-500 focus:ring-3 focus:ring-slate-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 interface CreateUserDialogProps {
   open: boolean;
@@ -52,6 +52,8 @@ export function CreateUserDialog({
   onSubmit,
 }: CreateUserDialogProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
   const {
     register,
     handleSubmit,
@@ -60,6 +62,7 @@ export function CreateUserDialog({
     formState: { errors, isSubmitting },
   } = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserSchema),
+    mode: "onBlur",
     defaultValues: {
       username: "",
       email: "",
@@ -82,12 +85,13 @@ export function CreateUserDialog({
     name: "includeDriverProfile",
   });
 
-  useEffect(() => {
-    if (open) {
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
       setSubmitError(null);
       reset();
     }
-  }, [open, reset]);
+    onOpenChange(nextOpen);
+  };
 
   const handleFormSubmit = async (values: CreateUserFormValues) => {
     setSubmitError(null);
@@ -111,16 +115,18 @@ export function CreateUserDialog({
             : null,
       };
       await onSubmit(payload);
+      reset();
       onOpenChange(false);
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "Không thể tạo tài khoản",
       );
+      queueMicrotask(() => errorRef.current?.focus());
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Tạo tài khoản người dùng mới</DialogTitle>
@@ -132,7 +138,12 @@ export function CreateUserDialog({
 
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
           {submitError && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+            <div
+              ref={errorRef}
+              tabIndex={-1}
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 outline-hidden dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+            >
               {submitError}
             </div>
           )}
@@ -204,11 +215,11 @@ export function CreateUserDialog({
           </div>
 
           {selectedRole === "DRIVER" && (
-            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
-              <label className="flex items-center gap-2 text-sm font-medium text-amber-900 dark:text-amber-300">
+            <div className="space-y-3 rounded-xl border border-orange-200 bg-orange-50/50 p-4 dark:border-orange-500/30 dark:bg-orange-500/10">
+              <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-orange-900 dark:text-orange-300">
                 <input
                   type="checkbox"
-                  className="size-4 rounded border-gray-300"
+                  className="size-4 cursor-pointer rounded border-slate-300"
                   {...register("includeDriverProfile")}
                 />
                 Khởi tạo kèm hồ sơ tài xế (GPLX & mã tài xế)
@@ -274,11 +285,16 @@ export function CreateUserDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              className="cursor-pointer"
+              onClick={() => handleOpenChange(false)}
             >
               Hủy
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="cursor-pointer bg-[#EA580C] text-white transition-colors duration-150 hover:bg-[#C2410C]"
+            >
               {isSubmitting ? "Đang tạo..." : "Tạo tài khoản"}
             </Button>
           </DialogFooter>
@@ -302,27 +318,23 @@ export function EditUserDialog({
   onSubmit,
 }: EditUserDialogProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors, isSubmitting },
   } = useForm<UpdateUserFormValues>({
     resolver: zodResolver(updateUserSchema),
+    mode: "onBlur",
+    defaultValues: {
+      fullName: user?.fullName ?? "",
+      email: user?.email ?? "",
+      phone: user?.phone ?? "",
+      role: user?.role ?? "SALES",
+      reason: "",
+    },
   });
-
-  useEffect(() => {
-    if (open && user) {
-      setSubmitError(null);
-      reset({
-        fullName: user.fullName,
-        email: user.email,
-        phone: user.phone ?? "",
-        role: user.role,
-        reason: "",
-      });
-    }
-  }, [open, user, reset]);
 
   const handleFormSubmit = async (values: UpdateUserFormValues) => {
     if (!user) return;
@@ -341,6 +353,7 @@ export function EditUserDialog({
       setSubmitError(
         err instanceof Error ? err.message : "Không thể cập nhật tài khoản",
       );
+      queueMicrotask(() => errorRef.current?.focus());
     }
   };
 
@@ -358,14 +371,22 @@ export function EditUserDialog({
 
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
           {submitError && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+            <div
+              ref={errorRef}
+              tabIndex={-1}
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 outline-hidden dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+            >
               {submitError}
             </div>
           )}
 
           <Field data-invalid={!!errors.fullName}>
             <FieldLabel>Họ và tên *</FieldLabel>
-            <Input aria-invalid={!!errors.fullName} {...register("fullName")} />
+            <Input
+              aria-invalid={!!errors.fullName}
+              {...register("fullName")}
+            />
             <FieldError>{errors.fullName?.message}</FieldError>
           </Field>
 
@@ -412,11 +433,16 @@ export function EditUserDialog({
             <Button
               type="button"
               variant="outline"
+              className="cursor-pointer"
               onClick={() => onOpenChange(false)}
             >
               Hủy
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="cursor-pointer bg-[#EA580C] text-white transition-colors duration-150 hover:bg-[#C2410C]"
+            >
               {isSubmitting ? "Đang lưu..." : "Lưu thay đổi"}
             </Button>
           </DialogFooter>

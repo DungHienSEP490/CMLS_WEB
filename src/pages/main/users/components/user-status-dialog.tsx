@@ -10,7 +10,7 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { lockUserSchema, type LockUserFormValues } from "../schema";
 import type { UserSummary } from "../types";
@@ -33,24 +33,17 @@ export function UserStatusDialog({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [unlockReason, setUnlockReason] = useState("");
   const [submittingUnlock, setSubmittingUnlock] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
 
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors, isSubmitting },
   } = useForm<LockUserFormValues>({
     resolver: zodResolver(lockUserSchema),
+    mode: "onBlur",
     defaultValues: { reason: "" },
   });
-
-  useEffect(() => {
-    if (open) {
-      setSubmitError(null);
-      setUnlockReason("");
-      reset({ reason: "" });
-    }
-  }, [open, reset]);
 
   const handleLock = async (values: LockUserFormValues) => {
     if (!user) return;
@@ -62,6 +55,7 @@ export function UserStatusDialog({
       setSubmitError(
         err instanceof Error ? err.message : "Không thể khóa tài khoản",
       );
+      queueMicrotask(() => errorRef.current?.focus());
     }
   };
 
@@ -76,6 +70,7 @@ export function UserStatusDialog({
       setSubmitError(
         err instanceof Error ? err.message : "Không thể mở khóa tài khoản",
       );
+      queueMicrotask(() => errorRef.current?.focus());
     } finally {
       setSubmittingUnlock(false);
     }
@@ -100,7 +95,12 @@ export function UserStatusDialog({
         </DialogHeader>
 
         {submitError && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+          <div
+            ref={errorRef}
+            tabIndex={-1}
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 outline-hidden dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+          >
             {submitError}
           </div>
         )}
@@ -121,6 +121,7 @@ export function UserStatusDialog({
               <Button
                 type="button"
                 variant="outline"
+                className="cursor-pointer"
                 onClick={() => onOpenChange(false)}
               >
                 Hủy
@@ -128,6 +129,7 @@ export function UserStatusDialog({
               <Button
                 type="submit"
                 variant="destructive"
+                className="cursor-pointer"
                 disabled={isSubmitting}
               >
                 {isSubmitting ? "Đang khóa..." : "Xác nhận khóa"}
@@ -149,12 +151,14 @@ export function UserStatusDialog({
               <Button
                 type="button"
                 variant="outline"
+                className="cursor-pointer"
                 onClick={() => onOpenChange(false)}
               >
                 Hủy
               </Button>
               <Button
                 type="button"
+                className="cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700"
                 disabled={submittingUnlock}
                 onClick={handleUnlock}
               >

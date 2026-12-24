@@ -10,7 +10,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useCallback, useEffect, useState } from "react";
+import {
+  CheckCircleIcon,
+  EyeIcon,
+  KeyIcon,
+  LockIcon,
+  PencilIcon,
+  PlusIcon,
+  SearchIcon,
+  TruckDeliveryIcon,
+  UsersIcon,
+} from "@/icons";
+import { getInitials } from "@/utils";
+import { useEffect, useState } from "react";
 import { UserDetailDialog } from "./components/user-detail-dialog";
 import { CreateUserDialog, EditUserDialog } from "./components/user-form-dialog";
 import { UserStatusDialog } from "./components/user-status-dialog";
@@ -27,7 +39,7 @@ import {
 } from "./types";
 
 const selectClassName =
-  "h-11 rounded-[10px] border border-gray-300 bg-white px-3.5 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+  "h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-theme-xs outline-hidden transition-colors duration-150 hover:border-slate-300 focus:border-slate-500 focus:ring-3 focus:ring-slate-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 export default function UsersManagementPage() {
   const [users, setUsers] = useState<UserSummary[]>([]);
@@ -37,6 +49,7 @@ export default function UsersManagementPage() {
   const [loading, setLoading] = useState(true);
   const [isMockMode, setIsMockMode] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   // Filters
   const [keyword, setKeyword] = useState("");
@@ -55,33 +68,44 @@ export default function UsersManagementPage() {
     user: UserSummary | null;
   }>({ open: false, mode: "lock", user: null });
 
-  const fetchUsers = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await userApi.list({
-        keyword,
-        role,
-        status,
-        page,
-        size: 10,
-      });
-      setUsers(res.data.items);
-      setTotalPages(Math.max(1, res.data.totalPages));
-      setTotalElements(res.data.totalElements);
-      setIsMockMode(res.isMock);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Không thể tải danh sách người dùng",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [keyword, role, status, page]);
-
   useEffect(() => {
-    void fetchUsers();
-  }, [fetchUsers]);
+    let active = true;
+    void (async () => {
+      try {
+        const res = await userApi.list({
+          keyword,
+          role,
+          status,
+          page,
+          size: 10,
+        });
+        if (!active) return;
+        setUsers(res.data.items);
+        setTotalPages(Math.max(1, res.data.totalPages));
+        setTotalElements(res.data.totalElements);
+        setIsMockMode(res.isMock);
+        setError(null);
+      } catch (err) {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Không thể tải danh sách người dùng",
+        );
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [keyword, role, status, page, refreshTick]);
+
+  const triggerReload = () => {
+    setLoading(true);
+    setRefreshTick((t) => t + 1);
+  };
 
   const openDetail = async (id: number) => {
     setDetailOpen(true);
@@ -91,7 +115,9 @@ export default function UsersManagementPage() {
       setSelectedDetail(res.data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Không thể tải chi tiết người dùng",
+        err instanceof Error
+          ? err.message
+          : "Không thể tải chi tiết người dùng",
       );
       setDetailOpen(false);
     } finally {
@@ -114,12 +140,12 @@ export default function UsersManagementPage() {
   const handleCreate = async (payload: CreateUserPayload) => {
     await userApi.create(payload);
     setPage(0);
-    await fetchUsers();
+    triggerReload();
   };
 
   const handleUpdate = async (id: number, payload: UpdateUserPayload) => {
     await userApi.update(id, payload);
-    await fetchUsers();
+    triggerReload();
   };
 
   const handleStatusConfirm = async (id: number, reason: string) => {
@@ -128,8 +154,12 @@ export default function UsersManagementPage() {
     } else {
       await userApi.unlock(id, reason);
     }
-    await fetchUsers();
+    triggerReload();
   };
+
+  const activeCount = users.filter((u) => u.status === "ACTIVE").length;
+  const lockedCount = users.filter((u) => u.status === "LOCKED").length;
+  const driverCount = users.filter((u) => u.role === "DRIVER").length;
 
   return (
     <>
@@ -141,20 +171,131 @@ export default function UsersManagementPage() {
 
       <div className="space-y-5">
         {isMockMode && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-            Đang hiển thị dữ liệu mẫu (Mock User: <strong>admin</strong>) do
-            Backend hoặc phiên đăng nhập chưa kết nối. Mọi thao tác tạo/sửa/khóa
-            đều hoạt động và ghi nhận trực tiếp sang trang{" "}
-            <strong>Nhật ký hệ thống (Audit Logs)</strong>.
+          <div
+            role="status"
+            className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+          >
+            <span>
+              Chế độ dữ liệu mẫu (Mock User: <strong>admin</strong>) — thao tác
+              tạo/sửa/khóa hoạt động trực tiếp và tự ghi nhận sang{" "}
+              <strong>Nhật ký hệ thống (Audit Logs)</strong>.
+            </span>
           </div>
         )}
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-          {/* Toolbar & Filters */}
-          <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-1 flex-wrap items-center gap-3">
-              <div className="w-full sm:w-72">
+        {/* KPI / Status Strip (Swiss Dense Dashboard) */}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => {
+              setRole("");
+              setStatus("");
+              setPage(0);
+            }}
+            className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-white p-4 text-start transition-colors duration-150 hover:border-slate-300 hover:bg-slate-50/60 dark:border-gray-800 dark:bg-white/[0.03] dark:hover:border-gray-700"
+          >
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-gray-400">
+                Tổng tài khoản
+              </p>
+              <p className="mt-1 font-mono text-2xl font-semibold text-slate-900 tabular-nums dark:text-white">
+                {totalElements}
+              </p>
+            </div>
+            <span className="flex size-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600 dark:bg-gray-800 dark:text-gray-300">
+              <UsersIcon className="size-5" aria-hidden="true" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setStatus(status === "ACTIVE" ? "" : "ACTIVE");
+              setPage(0);
+            }}
+            className={`flex cursor-pointer items-center justify-between rounded-xl border p-4 text-start transition-colors duration-150 ${
+              status === "ACTIVE"
+                ? "border-emerald-400 bg-emerald-50/50 dark:border-emerald-500/50 dark:bg-emerald-500/10"
+                : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60 dark:border-gray-800 dark:bg-white/[0.03]"
+            }`}
+          >
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-gray-400">
+                Đang hoạt động
+              </p>
+              <p className="mt-1 font-mono text-2xl font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                {activeCount}
+              </p>
+            </div>
+            <span className="flex size-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+              <CheckCircleIcon className="size-5" aria-hidden="true" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setStatus(status === "LOCKED" ? "" : "LOCKED");
+              setPage(0);
+            }}
+            className={`flex cursor-pointer items-center justify-between rounded-xl border p-4 text-start transition-colors duration-150 ${
+              status === "LOCKED"
+                ? "border-red-400 bg-red-50/50 dark:border-red-500/50 dark:bg-red-500/10"
+                : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60 dark:border-gray-800 dark:bg-white/[0.03]"
+            }`}
+          >
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-gray-400">
+                Đã khóa truy cập
+              </p>
+              <p className="mt-1 font-mono text-2xl font-semibold text-red-600 tabular-nums dark:text-red-400">
+                {lockedCount}
+              </p>
+            </div>
+            <span className="flex size-10 items-center justify-center rounded-lg bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400">
+              <LockIcon className="size-5" aria-hidden="true" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setRole(role === "DRIVER" ? "" : "DRIVER");
+              setPage(0);
+            }}
+            className={`flex cursor-pointer items-center justify-between rounded-xl border p-4 text-start transition-colors duration-150 ${
+              role === "DRIVER"
+                ? "border-orange-400 bg-orange-50/60 dark:border-orange-500/50 dark:bg-orange-500/10"
+                : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60 dark:border-gray-800 dark:bg-white/[0.03]"
+            }`}
+          >
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-gray-400">
+                Đội ngũ tài xế
+              </p>
+              <p className="mt-1 font-mono text-2xl font-semibold text-[#EA580C] tabular-nums dark:text-orange-400">
+                {driverCount}
+              </p>
+            </div>
+            <span className="flex size-10 items-center justify-center rounded-lg bg-orange-50 text-[#EA580C] dark:bg-orange-500/15 dark:text-orange-400">
+              <TruckDeliveryIcon className="size-5" aria-hidden="true" />
+            </span>
+          </button>
+        </div>
+
+        {/* Main Panel */}
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-theme-xs dark:border-gray-800 dark:bg-white/[0.03]">
+          {/* Filter & Search Bar */}
+          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-1 flex-wrap items-center gap-2.5">
+              <div className="relative w-full sm:w-72">
+                <SearchIcon
+                  className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
                 <Input
+                  aria-label="Tìm kiếm người dùng"
+                  className="h-10 rounded-lg ps-9 text-sm"
                   placeholder="Tìm tên đăng nhập, họ tên, email, SĐT..."
                   value={keyword}
                   onChange={(e) => {
@@ -202,6 +343,7 @@ export default function UsersManagementPage() {
                 <Button
                   variant="ghost"
                   size="sm"
+                  className="cursor-pointer"
                   onClick={() => {
                     setKeyword("");
                     setRole("");
@@ -209,65 +351,72 @@ export default function UsersManagementPage() {
                     setPage(0);
                   }}
                 >
-                  Đặt lại bộ lọc
+                  Đặt lại
                 </Button>
               )}
             </div>
 
-            <Button onClick={() => setCreateOpen(true)}>
-              + Tạo tài khoản
+            <Button
+              className="cursor-pointer bg-[#EA580C] text-white transition-colors duration-150 hover:bg-[#C2410C] dark:bg-[#EA580C] dark:hover:bg-[#C2410C]"
+              onClick={() => setCreateOpen(true)}
+            >
+              <PlusIcon className="size-4" aria-hidden="true" />
+              Tạo tài khoản
             </Button>
           </div>
 
           {error && (
-            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+            >
               {error}
             </div>
           )}
 
-          {/* Table */}
-          <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
+          {/* Data Table */}
+          <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-gray-800">
             <Table>
-              <TableHeader className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900/50">
+              <TableHeader className="border-b border-slate-200 bg-slate-50/90 dark:border-gray-800 dark:bg-gray-900/60">
                 <TableRow>
                   <TableCell
                     isHeader
-                    className="px-4 py-3 text-start text-xs font-semibold text-gray-500 uppercase dark:text-gray-400"
+                    className="px-4 py-3 text-start text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-gray-400"
                   >
-                    Người dùng
+                    Nhân sự / Tài khoản
                   </TableCell>
                   <TableCell
                     isHeader
-                    className="px-4 py-3 text-start text-xs font-semibold text-gray-500 uppercase dark:text-gray-400"
+                    className="px-4 py-3 text-start text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-gray-400"
                   >
                     Liên hệ
                   </TableCell>
                   <TableCell
                     isHeader
-                    className="px-4 py-3 text-start text-xs font-semibold text-gray-500 uppercase dark:text-gray-400"
+                    className="px-4 py-3 text-start text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-gray-400"
                   >
                     Vai trò
                   </TableCell>
                   <TableCell
                     isHeader
-                    className="px-4 py-3 text-start text-xs font-semibold text-gray-500 uppercase dark:text-gray-400"
+                    className="px-4 py-3 text-start text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-gray-400"
                   >
                     Trạng thái
                   </TableCell>
                   <TableCell
                     isHeader
-                    className="px-4 py-3 text-end text-xs font-semibold text-gray-500 uppercase dark:text-gray-400"
+                    className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-gray-400"
                   >
                     Thao tác
                   </TableCell>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
+              <TableBody className="divide-y divide-slate-100 dark:divide-gray-800">
                 {loading ? (
                   <TableRow>
                     <TableCell
                       colSpan={5}
-                      className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400"
+                      className="px-4 py-10 text-center text-sm text-slate-500 dark:text-gray-400"
                     >
                       Đang tải danh sách người dùng...
                     </TableCell>
@@ -276,7 +425,7 @@ export default function UsersManagementPage() {
                   <TableRow>
                     <TableCell
                       colSpan={5}
-                      className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400"
+                      className="px-4 py-10 text-center text-sm text-slate-500 dark:text-gray-400"
                     >
                       Không tìm thấy tài khoản nào khớp với điều kiện lọc.
                     </TableCell>
@@ -285,23 +434,30 @@ export default function UsersManagementPage() {
                   users.map((u) => (
                     <TableRow
                       key={u.id}
-                      className="hover:bg-gray-50/70 dark:hover:bg-white/[0.02]"
+                      className="transition-colors duration-150 hover:bg-slate-50/80 dark:hover:bg-white/[0.02]"
                     >
-                      <TableCell className="px-4 py-3.5">
-                        <p className="font-medium text-gray-900 dark:text-white">
-                          {u.fullName}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          @{u.username}
-                        </p>
+                      <TableCell className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 dark:bg-gray-800 dark:text-gray-200">
+                            {getInitials(u.fullName)}
+                          </span>
+                          <div>
+                            <p className="font-medium text-slate-900 dark:text-white">
+                              {u.fullName}
+                            </p>
+                            <p className="font-mono text-xs text-slate-500 dark:text-gray-400">
+                              @{u.username}
+                            </p>
+                          </div>
+                        </div>
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-sm text-gray-600 dark:text-gray-300">
+                      <TableCell className="px-4 py-3 text-sm text-slate-700 dark:text-gray-300">
                         <p>{u.email}</p>
-                        <p className="text-xs text-gray-400">
+                        <p className="font-mono text-xs text-slate-500 tabular-nums dark:text-gray-400">
                           {u.phone || "—"}
                         </p>
                       </TableCell>
-                      <TableCell className="px-4 py-3.5">
+                      <TableCell className="px-4 py-3">
                         <Badge
                           variant="light"
                           color={
@@ -318,7 +474,7 @@ export default function UsersManagementPage() {
                           {USER_ROLE_LABELS[u.role]}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-4 py-3.5">
+                      <TableCell className="px-4 py-3">
                         <Badge
                           variant="light"
                           color={
@@ -333,26 +489,37 @@ export default function UsersManagementPage() {
                           {USER_STATUS_LABELS[u.status]}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-end">
-                        <div className="inline-flex items-center justify-end gap-2">
+                      <TableCell className="px-4 py-3 text-end">
+                        <div className="inline-flex items-center justify-end gap-1.5">
                           <Button
                             size="xs"
                             variant="outline"
+                            className="cursor-pointer"
+                            aria-label={`Xem chi tiết ${u.fullName}`}
                             onClick={() => void openDetail(u.id)}
                           >
+                            <EyeIcon className="size-3.5" aria-hidden="true" />
                             Chi tiết
                           </Button>
                           <Button
                             size="xs"
                             variant="outline"
+                            className="cursor-pointer"
+                            aria-label={`Chỉnh sửa ${u.fullName}`}
                             onClick={() => void openEdit(u.id)}
                           >
-                            Sửa / Vai trò
+                            <PencilIcon
+                              className="size-3.5"
+                              aria-hidden="true"
+                            />
+                            Sửa
                           </Button>
                           {u.status === "ACTIVE" ? (
                             <Button
                               size="xs"
                               variant="destructive"
+                              className="cursor-pointer"
+                              aria-label={`Khóa tài khoản ${u.fullName}`}
                               onClick={() =>
                                 setStatusDialog({
                                   open: true,
@@ -361,12 +528,18 @@ export default function UsersManagementPage() {
                                 })
                               }
                             >
+                              <LockIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
                               Khóa
                             </Button>
                           ) : (
                             <Button
                               size="xs"
                               variant="default"
+                              className="cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700"
+                              aria-label={`Mở khóa tài khoản ${u.fullName}`}
                               onClick={() =>
                                 setStatusDialog({
                                   open: true,
@@ -375,6 +548,10 @@ export default function UsersManagementPage() {
                                 })
                               }
                             >
+                              <KeyIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
                               Mở khóa
                             </Button>
                           )}
@@ -388,15 +565,16 @@ export default function UsersManagementPage() {
           </div>
 
           {/* Pagination */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-500 dark:text-gray-400">
-            <span>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-gray-400">
+            <span className="tabular-nums">
               Tổng cộng <strong>{totalElements}</strong> tài khoản · Trang{" "}
-              {page + 1} / {totalPages}
+              <strong>{page + 1}</strong> / {totalPages}
             </span>
             <div className="flex items-center gap-2">
               <Button
                 size="sm"
                 variant="outline"
+                className="cursor-pointer"
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
               >
@@ -405,6 +583,7 @@ export default function UsersManagementPage() {
               <Button
                 size="sm"
                 variant="outline"
+                className="cursor-pointer"
                 disabled={page >= totalPages - 1}
                 onClick={() => setPage((p) => p + 1)}
               >
@@ -429,6 +608,7 @@ export default function UsersManagementPage() {
       />
 
       <EditUserDialog
+        key={selectedDetail?.id ?? "edit-user"}
         open={editOpen}
         onOpenChange={setEditOpen}
         user={selectedDetail}
@@ -436,6 +616,7 @@ export default function UsersManagementPage() {
       />
 
       <UserStatusDialog
+        key={`${statusDialog.mode}-${statusDialog.user?.id ?? "none"}`}
         open={statusDialog.open}
         onOpenChange={(open) =>
           setStatusDialog((prev) => ({ ...prev, open }))
