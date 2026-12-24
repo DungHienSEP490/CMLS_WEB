@@ -59,8 +59,9 @@ Tài liệu quy chuẩn UI/UX cho dự án **CMLS — Hệ thống Quản lý Ki
 
 ## 3. Typography, Spacing & Định dạng dữ liệu Việt Nam
 
-- **Font chữ:**
-  - Giao diện hiện tại dùng token font trong `src/index.css`; khi hiển thị **số tiền VND, mã chứng từ (`DH-202612-0001`), khối lượng (`m³`, `tấn`), biển số xe, JSON Audit Log**, luôn bật `tabular-nums` (`font-variant-numeric: tabular-nums`) hoặc `font-mono` (`Fira Code`) để các cột số thẳng hàng tuyệt đối.
+- **Font chữ chuẩn tiếng Việt (đã cấu hình trong `index.html` & `src/index.css`):**
+  - **UI & Nội dung (`--font-sans` / `--font-outfit`):** **`Be Vietnam Pro`** — thiết kế riêng cho dấu tiếng Việt, cực sắc nét ở mật độ bảng ERP, không bao giờ lỗi dấu chồng (`ế`, `ộ`, `ử`, `ậ`, `đ`) như font `Outfit` mặc định của template.
+  - **Mã chứng từ, Số tiền, Thời gian, JSON (`--font-mono`):** **`JetBrains Mono`** + `tabular-nums` (`font-mono tabular-nums`) giúp các cột số tiền VND, mã `DH-202612-0001`, SĐT, biển số xe thẳng hàng tuyệt đối và vẫn hỗ trợ đầy đủ tiếng Việt.
   - Cỡ chữ nội dung cơ bản: **14px–16px** (`text-sm` cho bảng mật độ cao, `text-base` cho nội dung chính), line-height `1.5`, **không** dùng chữ `< 12px` cho dữ liệu cần đọc.
 - **Mật độ khoảng cách (Density 8/10 — Dashboard):**
   - Khoảng cách icon – chữ: `4px–8px` (`gap-1.5` / `gap-2`).
