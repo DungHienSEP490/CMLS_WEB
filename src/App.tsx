@@ -1,5 +1,6 @@
 import AppLayout from "@/components/layout/app-layout";
 import CalendarPage from "@/pages/main/calendar";
+import CustomersPage from "@/pages/main/customers";
 import EcommercePage from "@/pages/main/dashboard/ecommerce";
 import FormElementsPage from "@/pages/main/forms/form-elements";
 import { BlankPage, Error404Page } from "@/pages/main/pages";
@@ -25,6 +26,7 @@ export default function App() {
         <Route index element={<EcommercePage />} />
 
         {/* Others Page */}
+        <Route path="/customers" element={<CustomersPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/blank" element={<BlankPage />} />
