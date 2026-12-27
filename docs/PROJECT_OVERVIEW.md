@@ -2,7 +2,7 @@
 
 Tài liệu này cung cấp cái nhìn tổng quan về kiến trúc mã nguồn, quy ước kỹ thuật và quy trình triển khai tính năng mới cho dự án **CMLS_WEB**, áp dụng chung cho **mọi thành viên trong team và các AI Coding Agent**.
 
-> Xem kèm quy ước Git bắt buộc tại [GIT_CONVENTIONS.md](./GIT_CONVENTIONS.md) và hướng dẫn tóm tắt cho AI Agent tại [../AGENTS.md](../AGENTS.md).
+> Xem [coding rules](../rules/coding/README.md), [quy ước Git](./GIT_CONVENTIONS.md) và [entry point cho AI Agent](../AGENTS.md).
 
 ---
 
@@ -17,6 +17,7 @@ Tài liệu này cung cấp cái nhìn tổng quan về kiến trúc mã nguồn
 | Routing | React Router | `react-router` v8 (import trực tiếp từ `react-router`, không dùng `react-router-dom`) |
 | Forms & Validation | React Hook Form + Zod | `@hookform/resolvers` + `zod` + `Field` primitives |
 | Data Table | TanStack Table | `@tanstack/react-table` v9 |
+| Server State | TanStack Query | `@tanstack/react-query` v5, dùng chung một QueryClient |
 | Charts & Calendar | ApexCharts, FullCalendar | `react-apexcharts`, `@fullcalendar/react`, `flatpickr` |
 | Maps | Leaflet, MapLibre, jsVectorMap | Tích hợp sẵn cho các widget bản đồ |
 | i18n | i18next + react-i18next | Hỗ trợ 4 ngôn ngữ (`en`, `ar` RTL, `es`, `de`), cú pháp ICU |
@@ -38,6 +39,12 @@ npm run dev
 # Kiểm tra TypeScript + Build production
 npm run build
 
+# Kiểm tra TypeScript mà không bundle
+npm run typecheck
+
+# Chạy test core API (không cần backend)
+npm test
+
 # Kiểm tra lint (Oxlint + ESLint)
 npm run lint
 
@@ -46,6 +53,9 @@ npm run lint:fix
 
 # Format toàn bộ mã nguồn với Prettier
 npm run format
+
+# Kiểm tra định dạng mà không ghi đè file
+npm run format:check
 ```
 
 **Yêu cầu bắt buộc:** Trước khi commit hoặc tạo Pull Request, luôn chạy thành công cả `npm run lint` và `npm run build`.
@@ -57,7 +67,7 @@ npm run format
 ```text
 src/
 ├── main.tsx                     # Entry point: StrictMode → BrowserRouter → ThemeProvider
-│                                #   → HelmetProvider → I18nProvider → TooltipProvider → App
+│                                #   → HelmetProvider → I18nProvider → QueryClientProvider → TooltipProvider → App
 ├── App.tsx                      # Nguồn đăng ký Route DUY NHẤT của toàn ứng dụng
 ├── index.css                    # Toàn bộ cấu hình Tailwind v4 (@theme, @utility, dark mode, overrides)
 │
@@ -207,11 +217,24 @@ Mở `src/App.tsx`, import trang và khai báo `<Route>` trong đúng layout (`A
 2. Thêm key tương ứng (`sidebar.items.<key>`) vào đủ 4 file trong `src/messages/{en,ar,es,de}.json`.
 
 ### Bước 5: Tích hợp Backend API & State (khi mở rộng dự án)
-Khi team bắt đầu kết nối Backend API, thống nhất tổ chức thêm các thư mục chuẩn sau trong `src/`:
-- `src/services/` (hoặc `src/api/`): cấu hình HTTP client (base URL đọc từ `import.meta.env.VITE_API_BASE_URL`, interceptor gắn token & xử lý lỗi 401/403) và các module gọi API theo domain (`auth.service.ts`, `course.service.ts`, …).
-- `src/types/`: các kiểu dữ liệu dùng chung toàn hệ thống (ví dụ `ApiResponse<T>`, `PaginatedResponse<T>`, `User`).
-- **Biến môi trường:** Chỉ khai báo tên biến mẫu trong `.env.example`, tuyệt đối **không** commit file `.env` / `.env.local` chứa secret hay token thật.
-- **Auth Guard (khi cần):** Bọc route cần đăng nhập bằng một `<ProtectedRoute />` trong `src/App.tsx` thay vì rải logic check token vào từng trang.
+Core API dùng [http.ts](../src/lib/http.ts) và các kiểu [ApiResponse/ErrorResponse](../src/types/api-response.ts), [PageResponse/PaginationParams](../src/types/pagination.ts). Khi nối backend, sao chép [.env.example](../.env.example) thành `.env.local` rồi đặt `VITE_API_BASE_URL`. SPA không cần biến này nếu chưa gọi API.
+
+Trong module API theo domain, dùng `http.get<ApiResponse<T>>(url)` hoặc `http.post<ApiResponse<T>>(url, body)` khi cần Axios response đầy đủ; `response.data` là envelope và `response.data.data` là payload. Axios nhận `params` trong config và nhận object JSON hoặc `FormData` làm body. Với endpoint trả envelope, có thể dùng `http.data<T>(url, config)` để lấy payload và xử lý `success: false` tập trung. Kết quả là `T | undefined` vì Jackson có thể bỏ trường `data` (ví dụ `okMessage`). Ví dụ:
+
+```ts
+return http.data<PageResponse<Course>>("courses", {
+  params: { page: 0, size: 20 },
+  signal,
+});
+```
+
+`PageResponse<T>` giữ nguyên `items` và metadata của Spring Data; `page` bắt đầu từ 0. [ApiError](../src/lib/api-error.ts) lấy `status` từ HTTP và giữ `code` cùng `fieldErrors` nếu backend trả về. Hủy request qua `AbortSignal` giữ nguyên lý do hủy.
+
+[HttpClient](../src/lib/http.ts) export mặc định một Axios instance như template và gửi `Accept-Language` theo ngôn ngữ hiện tại. Client không gửi cookie, kể cả khi gọi API cùng origin. Khi có session thật, truyền `auth` vào `createHttpClient` để gửi access token qua `Authorization: Bearer ...` và xử lý 401. Các request cùng token dùng chung một refresh; mỗi request chỉ thử lại một lần. Adapter auth chịu trách nhiệm gọi refresh mà không gửi Bearer cũ, lưu token mới nếu session chưa đổi, và xử lý session hết hạn. Có thể truyền `onForbidden` cho HTTP 403. Client mặc định chưa gắn session, không tự toast hay redirect.
+
+[QueryClient](../src/lib/query-client.ts) dùng `staleTime` 30 giây, giữ cache không còn observer trong 5 phút và không tự refetch khi focus cửa sổ. Query chỉ retry tối đa một lần cho lỗi mạng, timeout hoặc HTTP 5xx; mutation không tự retry. Khi viết query hook, truyền `signal` sang HTTP client và để `queryFn` trả dữ liệu xác định hoặc ném lỗi (không trả `undefined`).
+
+[auth.api.ts](../src/apis/auth.api.ts) là mẫu khai báo API theo domain. Với `VITE_API_BASE_URL` kết thúc bằng `/api/`, mẫu khai báo ba request POST: `/api/auth/login`, `/api/auth/register` và `/api/auth/refresh`. Login/register không gửi access token; refresh gửi refresh token thô qua `Authorization: Bearer ...`, không có body hay cookie. Mẫu giả định login/refresh trả cặp token và register trả envelope thành công có thể không có `data`. Cần đối chiếu path, payload và response với backend trước khi nối vào form; module không tự gọi API hay lưu token.
 
 ### Bước 6: Kiểm tra chất lượng trước khi commit
 ```bash
