@@ -2,7 +2,7 @@
 
 Tài liệu này cung cấp cái nhìn tổng quan về kiến trúc mã nguồn, quy ước kỹ thuật và quy trình triển khai tính năng mới cho dự án **CMLS_WEB**, áp dụng chung cho **mọi thành viên trong team và các AI Coding Agent**.
 
-> Xem kèm quy ước Git bắt buộc tại [GIT_CONVENTIONS.md](./GIT_CONVENTIONS.md) và hướng dẫn tóm tắt cho AI Agent tại [../AGENTS.md](../AGENTS.md).
+> Xem [coding rules](../rules/coding/README.md), [quy ước Git](./GIT_CONVENTIONS.md) và [entry point cho AI Agent](../AGENTS.md).
 
 ---
 
@@ -38,6 +38,9 @@ npm run dev
 # Kiểm tra TypeScript + Build production
 npm run build
 
+# Kiểm tra TypeScript mà không bundle
+npm run typecheck
+
 # Kiểm tra lint (Oxlint + ESLint)
 npm run lint
 
@@ -46,6 +49,9 @@ npm run lint:fix
 
 # Format toàn bộ mã nguồn với Prettier
 npm run format
+
+# Kiểm tra định dạng mà không ghi đè file
+npm run format:check
 ```
 
 **Yêu cầu bắt buộc:** Trước khi commit hoặc tạo Pull Request, luôn chạy thành công cả `npm run lint` và `npm run build`.
@@ -207,11 +213,7 @@ Mở `src/App.tsx`, import trang và khai báo `<Route>` trong đúng layout (`A
 2. Thêm key tương ứng (`sidebar.items.<key>`) vào đủ 4 file trong `src/messages/{en,ar,es,de}.json`.
 
 ### Bước 5: Tích hợp Backend API & State (khi mở rộng dự án)
-Khi team bắt đầu kết nối Backend API, thống nhất tổ chức thêm các thư mục chuẩn sau trong `src/`:
-- `src/services/` (hoặc `src/api/`): cấu hình HTTP client (base URL đọc từ `import.meta.env.VITE_API_BASE_URL`, interceptor gắn token & xử lý lỗi 401/403) và các module gọi API theo domain (`auth.service.ts`, `course.service.ts`, …).
-- `src/types/`: các kiểu dữ liệu dùng chung toàn hệ thống (ví dụ `ApiResponse<T>`, `PaginatedResponse<T>`, `User`).
-- **Biến môi trường:** Chỉ khai báo tên biến mẫu trong `.env.example`, tuyệt đối **không** commit file `.env` / `.env.local` chứa secret hay token thật.
-- **Auth Guard (khi cần):** Bọc route cần đăng nhập bằng một `<ProtectedRoute />` trong `src/App.tsx` thay vì rải logic check token vào từng trang.
+Khi kết nối backend, tách HTTP client, API theo domain, query hooks và auth guard theo [coding rules](../rules/coding/README.md#api-state-and-auth--when-introduced). File [.env.example](../.env.example) cung cấp mẫu `VITE_API_BASE_URL`; SPA hiện không cần tạo file env để chạy.
 
 ### Bước 6: Kiểm tra chất lượng trước khi commit
 ```bash
