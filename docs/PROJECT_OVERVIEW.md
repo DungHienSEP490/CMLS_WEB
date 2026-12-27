@@ -41,6 +41,9 @@ npm run build
 # Kiểm tra TypeScript mà không bundle
 npm run typecheck
 
+# Chạy test core API (không cần backend)
+npm test
+
 # Kiểm tra lint (Oxlint + ESLint)
 npm run lint
 
@@ -213,7 +216,15 @@ Mở `src/App.tsx`, import trang và khai báo `<Route>` trong đúng layout (`A
 2. Thêm key tương ứng (`sidebar.items.<key>`) vào đủ 4 file trong `src/messages/{en,ar,es,de}.json`.
 
 ### Bước 5: Tích hợp Backend API & State (khi mở rộng dự án)
-Khi kết nối backend, tách HTTP client, API theo domain, query hooks và auth guard theo [coding rules](../rules/coding/README.md#api-state-and-auth--when-introduced). File [.env.example](../.env.example) cung cấp mẫu `VITE_API_BASE_URL`; SPA hiện không cần tạo file env để chạy.
+Core API dùng [http.ts](../src/lib/http.ts) và các kiểu [ApiResponse/ErrorResponse](../src/types/api-response.ts), [PaginationParams](../src/types/pagination.ts). Khi nối backend, sao chép [.env.example](../.env.example) thành `.env.local` rồi đặt `VITE_API_BASE_URL`. SPA không cần biến này nếu chưa gọi API.
+
+Trong module API theo domain, dùng `http.data<T>(endpoint, options)` khi backend trả envelope `ApiResponse<T>`; dùng `http.request<T>()` khi backend trả JSON trực tiếp, hoặc `http.request<void>()` cho endpoint không có nội dung. Truyền `params` cho query string, `json` cho JSON body, hoặc `body` cho `FormData`. Ví dụ cách gọi khi có hợp đồng backend cho danh sách khóa học:
+
+```ts
+return http.data<Course[]>("courses", { params: { page: 0, size: 20 }, signal });
+```
+
+[ApiError](../src/lib/api-error.ts) phân biệt lỗi HTTP, lỗi nghiệp vụ, lỗi mạng, timeout và response sai định dạng. Hủy request qua `AbortSignal` giữ nguyên lý do hủy. Core không tự gắn token, refresh, retry, toast hay redirect. Tách query hooks và auth guard theo [coding rules](../rules/coding/README.md#api-state-and-auth--when-introduced) khi có nhu cầu thực tế.
 
 ### Bước 6: Kiểm tra chất lượng trước khi commit
 ```bash
