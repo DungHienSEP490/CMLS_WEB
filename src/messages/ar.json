@@ -11,6 +11,11 @@
     "confirm": "تأكيد",
     "cancel": "إلغاء"
   },
+  "homePage": {
+    "title": "الرئيسية",
+    "description": "افتح لوحة تحكم CMLS للوصول إلى مساحة عملك.",
+    "openDashboard": "فتح لوحة التحكم"
+  },
   "sidebar": {
     "groups": {
       "menu": "القائمة",
@@ -22,6 +27,7 @@
       "pro": "احترافي"
     },
     "items": {
+      "home": "الرئيسية",
       "dashboard": "لوحة التحكم",
       "ecommerceHome": "التجارة الإلكترونية",
       "analytics": "التحليلات",

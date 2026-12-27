@@ -1,0 +1,5 @@
+node_modules/
+dist/
+dist-ssr/
+public/maplibre/
+package-lock.json
