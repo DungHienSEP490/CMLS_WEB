@@ -5,7 +5,8 @@ import { createServer } from "vite";
 
 let vite;
 let ApiError;
-let createAuthApi;
+let authApi;
+let http;
 let createHttpClient;
 let parseEnv;
 let queryClient;
@@ -14,10 +15,10 @@ before(async () => {
   vite = await createServer({
     server: { middlewareMode: true, watch: null, ws: false },
   });
-  ({ createHttpClient } = await vite.ssrLoadModule("/src/lib/http.ts"));
+  ({ createHttpClient, http } = await vite.ssrLoadModule("/src/lib/http.ts"));
   ({ parseEnv } = await vite.ssrLoadModule("/src/config/env.ts"));
   ({ ApiError } = await vite.ssrLoadModule("/src/lib/api-error.ts"));
-  ({ createAuthApi } = await vite.ssrLoadModule("/src/apis/auth.api.ts"));
+  ({ authApi } = await vite.ssrLoadModule("/src/apis/auth.api.ts"));
   ({ queryClient } = await vite.ssrLoadModule("/src/lib/query-client.ts"));
 });
 
@@ -81,17 +82,17 @@ await test("auth API examples post public credentials and refresh through a bear
         assert.fail("Do not auto-refresh an auth request"),
     },
   });
-  const api = createAuthApi(client);
-  assert.deepEqual(await api.login(credentials), tokens);
-  assert.equal(await api.register(registration), undefined);
-  assert.deepEqual(await api.refreshToken("old-refresh"), tokens);
+  t.mock.method(http, "data", client.data);
+  assert.deepEqual(await authApi.login(credentials), tokens);
+  assert.equal(await authApi.register(registration), undefined);
+  assert.deepEqual(await authApi.refreshToken("old-refresh"), tokens);
 });
 
 await test("auth API rejects a login success envelope without tokens", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json(success));
-  const api = createAuthApi(createTestClient({ baseUrl }));
+  t.mock.method(http, "data", createTestClient({ baseUrl }).data);
   await assert.rejects(
-    api.login({ email: "user@example.test", password: "example-password" }),
+    authApi.login({ email: "user@example.test", password: "example-password" }),
     { name: "ApiError", kind: "invalid-response" },
   );
 });

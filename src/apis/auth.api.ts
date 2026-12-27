@@ -38,47 +38,43 @@ function readTokens(payload: unknown): AuthTokens {
   return parsed.data;
 }
 
-export function createAuthApi(client: Pick<typeof http, "data"> = http) {
-  return {
-    async login(
-      payload: LoginRequest,
-      signal?: AbortSignal,
-    ): Promise<AuthTokens> {
-      return readTokens(
-        await client.data(AUTH_ENDPOINTS.login, {
-          method: "POST",
-          headers: { Authorization: false },
-          data: payload,
-          signal,
-        }),
-      );
-    },
-
-    async register(
-      payload: RegisterRequest,
-      signal?: AbortSignal,
-    ): Promise<void> {
-      await client.data<void>(AUTH_ENDPOINTS.register, {
+export const authApi = {
+  async login(
+    payload: LoginRequest,
+    signal?: AbortSignal,
+  ): Promise<AuthTokens> {
+    return readTokens(
+      await http.data(AUTH_ENDPOINTS.login, {
         method: "POST",
         headers: { Authorization: false },
         data: payload,
         signal,
-      });
-    },
+      }),
+    );
+  },
 
-    async refreshToken(
-      refreshToken: string,
-      signal?: AbortSignal,
-    ): Promise<AuthTokens> {
-      return readTokens(
-        await client.data(AUTH_ENDPOINTS.refresh, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${refreshToken}` },
-          signal,
-        }),
-      );
-    },
-  };
-}
+  async register(
+    payload: RegisterRequest,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await http.data<void>(AUTH_ENDPOINTS.register, {
+      method: "POST",
+      headers: { Authorization: false },
+      data: payload,
+      signal,
+    });
+  },
 
-export const authApi = createAuthApi();
+  async refreshToken(
+    refreshToken: string,
+    signal?: AbortSignal,
+  ): Promise<AuthTokens> {
+    return readTokens(
+      await http.data(AUTH_ENDPOINTS.refresh, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${refreshToken}` },
+        signal,
+      }),
+    );
+  },
+};
