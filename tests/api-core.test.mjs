@@ -38,6 +38,60 @@ function createTestClient(options) {
   return client;
 }
 
+await test("HTTP client uses the template's cookie and locale defaults without overriding explicit headers", async (t) => {
+  t.mock.method(globalThis, "fetch", async (request) => {
+    assert.equal(request.credentials, "include");
+    return Response.json({
+      ...success,
+      data: request.headers.get("accept-language"),
+    });
+  });
+  const client = createTestClient({ baseUrl, getLocale: () => "vi" });
+  assert.equal(await client.data("courses"), "vi");
+  assert.equal(
+    await client.data("courses", { headers: { "Accept-Language": "en" } }),
+    "en",
+  );
+});
+
+await test("authenticated requests share one refresh and replay once with the new bearer token", async (t) => {
+  let accessToken = "old-token";
+  let refreshes = 0;
+  let replayed = 0;
+  const expired = { ...success, success: false, code: "EXPIRED" };
+  t.mock.method(globalThis, "fetch", async (request) => {
+    const token = request.headers.get("authorization");
+    if (token === "Bearer new-token") {
+      replayed++;
+      if (request.url.endsWith("/still-expired")) {
+        return Response.json(expired, { status: 401 });
+      }
+      return Response.json({ ...success, data: "ok" });
+    }
+    assert.equal(token, "Bearer old-token");
+    return Response.json(expired, { status: 401 });
+  });
+  const client = createTestClient({
+    baseUrl,
+    auth: {
+      getAccessToken: () => accessToken,
+      isTokenExpired: (error) => error.code === "EXPIRED",
+      async refreshAccessToken() {
+        refreshes++;
+        await delay(5);
+        accessToken = "new-token";
+        return accessToken;
+      },
+    },
+  });
+  await Promise.all([
+    assert.rejects(client.data("still-expired"), { kind: "http", status: 401 }),
+    client.data("courses").then((data) => assert.equal(data, "ok")),
+  ]);
+  assert.equal(refreshes, 1);
+  assert.equal(replayed, 2);
+});
+
 await test("env accepts an optional base URL and rejects invalid browser API URLs", () => {
   assert.equal(parseEnv({}).VITE_API_BASE_URL, undefined);
   assert.equal(

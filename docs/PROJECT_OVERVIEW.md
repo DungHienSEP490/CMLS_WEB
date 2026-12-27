@@ -228,7 +228,9 @@ return http.data<PageResponse<Course>>("courses", {
 });
 ```
 
-`PageResponse<T>` giữ nguyên `items` và metadata của Spring Data; `page` bắt đầu từ 0. [ApiError](../src/lib/api-error.ts) lấy `status` từ HTTP, không phải từ body, và giữ `code` cùng `fieldErrors` nếu backend trả về. Hủy request qua `AbortSignal` giữ nguyên lý do hủy. Core không tự gắn token, refresh, retry, toast hay redirect. Tách query hooks và auth guard theo [coding rules](../rules/coding/README.md#api-state-and-auth--when-introduced) khi có nhu cầu thực tế.
+`PageResponse<T>` giữ nguyên `items` và metadata của Spring Data; `page` bắt đầu từ 0. [ApiError](../src/lib/api-error.ts) lấy `status` từ HTTP và giữ `code` cùng `fieldErrors` nếu backend trả về. Hủy request qua `AbortSignal` giữ nguyên lý do hủy.
+
+[HttpClient](../src/lib/http.ts) export mặc định một Axios instance như template, gửi credentials và `Accept-Language` theo ngôn ngữ hiện tại. Khi có session thật, truyền `auth` vào `createHttpClient` lúc khởi tạo client để gắn Bearer token và xử lý 401. Các request cùng token dùng chung một refresh; mỗi request chỉ thử lại một lần. Adapter auth chịu trách nhiệm gọi refresh mà không gửi Bearer cũ, lưu token mới nếu session chưa đổi, và xử lý session hết hạn. Có thể truyền `onForbidden` cho HTTP 403. Client mặc định chưa gắn session, không tự toast hay redirect.
 
 [QueryClient](../src/lib/query-client.ts) dùng `staleTime` 30 giây, giữ cache không còn observer trong 5 phút và không tự refetch khi focus cửa sổ. Query chỉ retry tối đa một lần cho lỗi mạng, timeout hoặc HTTP 5xx; mutation không tự retry. Khi viết query hook, truyền `signal` sang HTTP client và để `queryFn` trả dữ liệu xác định hoặc ném lỗi (không trả `undefined`).
 
