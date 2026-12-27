@@ -8,6 +8,7 @@ import i18n from "i18next";
 import { z } from "zod";
 
 import { apiBaseUrlSchema, env } from "@/config/env";
+import { HttpStatusCode, isSuccessStatus } from "@/enums/http-status-code";
 import type { ApiResponse } from "@/types/api-response";
 
 import { ApiError } from "./api-error";
@@ -92,7 +93,7 @@ class HttpClient {
         try {
           return JSON.parse(payload) as unknown;
         } catch (cause) {
-          if (status !== undefined && status >= 200 && status < 300) {
+          if (status !== undefined && isSuccessStatus(status)) {
             throw new ApiError(
               "invalid-response",
               "Expected a JSON API response.",
@@ -173,8 +174,8 @@ class HttpClient {
             cause,
           },
         );
-        if (status === 403) onForbidden?.(apiError);
-        if (status === 401 && auth && cause.config) {
+        if (status === HttpStatusCode.Forbidden) onForbidden?.(apiError);
+        if (status === HttpStatusCode.Unauthorized && auth && cause.config) {
           return this.handleUnauthorized(cause.config, apiError, auth);
         }
         throw apiError;

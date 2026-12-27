@@ -1,5 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 
+import { HttpStatusCode } from "@/enums/http-status-code";
+
 import { ApiError } from "./api-error";
 
 export const queryClient = new QueryClient({
@@ -14,7 +16,8 @@ export const queryClient = new QueryClient({
         return (
           error.kind === "network" ||
           error.kind === "timeout" ||
-          (error.kind === "http" && (error.status ?? 0) >= 500)
+          (error.kind === "http" &&
+            (error.status ?? 0) >= HttpStatusCode.InternalServerError)
         );
       },
     },
