@@ -216,15 +216,18 @@ Mở `src/App.tsx`, import trang và khai báo `<Route>` trong đúng layout (`A
 2. Thêm key tương ứng (`sidebar.items.<key>`) vào đủ 4 file trong `src/messages/{en,ar,es,de}.json`.
 
 ### Bước 5: Tích hợp Backend API & State (khi mở rộng dự án)
-Core API dùng [http.ts](../src/lib/http.ts) và các kiểu [ApiResponse/ErrorResponse](../src/types/api-response.ts), [PaginationParams](../src/types/pagination.ts). Khi nối backend, sao chép [.env.example](../.env.example) thành `.env.local` rồi đặt `VITE_API_BASE_URL`. SPA không cần biến này nếu chưa gọi API.
+Core API dùng [http.ts](../src/lib/http.ts) và các kiểu [ApiResponse/ErrorResponse](../src/types/api-response.ts), [PageResponse/PaginationParams](../src/types/pagination.ts). Khi nối backend, sao chép [.env.example](../.env.example) thành `.env.local` rồi đặt `VITE_API_BASE_URL`. SPA không cần biến này nếu chưa gọi API.
 
-Trong module API theo domain, dùng `http.data<T>(endpoint, options)` khi backend trả envelope `ApiResponse<T>`; dùng `http.request<T>()` khi backend trả JSON trực tiếp, hoặc `http.request<void>()` cho endpoint không có nội dung. Truyền `params` cho query string, `json` cho JSON body, hoặc `body` cho `FormData`. Ví dụ cách gọi khi có hợp đồng backend cho danh sách khóa học:
+Trong module API theo domain, dùng `http.data<T>(endpoint, options)` để lấy `data` từ envelope. Kết quả là `T | undefined` vì Jackson có thể bỏ trường `data` khi giá trị là `null` (ví dụ `okMessage`). Dùng `http.request<ApiResponse<T>>()` nếu cần đọc cả `message` của response, hoặc `http.request<void>()` cho HTTP 204 không có body. Truyền `params` cho query string, `json` cho JSON body, hoặc `body` cho `FormData`. Ví dụ:
 
 ```ts
-return http.data<Course[]>("courses", { params: { page: 0, size: 20 }, signal });
+return http.data<PageResponse<Course>>("courses", {
+  params: { page: 0, size: 20 },
+  signal,
+});
 ```
 
-[ApiError](../src/lib/api-error.ts) phân biệt lỗi HTTP, lỗi nghiệp vụ, lỗi mạng, timeout và response sai định dạng. Hủy request qua `AbortSignal` giữ nguyên lý do hủy. Core không tự gắn token, refresh, retry, toast hay redirect. Tách query hooks và auth guard theo [coding rules](../rules/coding/README.md#api-state-and-auth--when-introduced) khi có nhu cầu thực tế.
+`PageResponse<T>` giữ nguyên `items` và metadata của Spring Data; `page` bắt đầu từ 0. [ApiError](../src/lib/api-error.ts) lấy `status` từ HTTP, không phải từ body, và giữ `code` cùng `fieldErrors` nếu backend trả về. Hủy request qua `AbortSignal` giữ nguyên lý do hủy. Core không tự gắn token, refresh, retry, toast hay redirect. Tách query hooks và auth guard theo [coding rules](../rules/coding/README.md#api-state-and-auth--when-introduced) khi có nhu cầu thực tế.
 
 ### Bước 6: Kiểm tra chất lượng trước khi commit
 ```bash

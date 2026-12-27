@@ -21,11 +21,10 @@ after(async () => {
 
 const baseUrl = "https://api.example.test/api/v1";
 const success = {
-  status: 200,
-  code: "OK",
+  code: "SUCCESS",
   success: true,
-  message: "OK",
-  data: null,
+  message: "Thành công",
+  timestamp: "2026-12-27T00:00:00Z",
 };
 
 await test("env accepts an optional base URL and rejects invalid browser API URLs", () => {
@@ -90,11 +89,32 @@ await test("request accepts multipart uploads and a 204 response without parsing
   );
 });
 
+await test("data preserves the backend page metadata and accepts a message-only success", async (t) => {
+  const page = {
+    items: [{ id: 42 }],
+    page: 0,
+    size: 20,
+    totalElements: 1,
+    totalPages: 1,
+    first: true,
+    last: true,
+  };
+  t.mock.method(globalThis, "fetch", async (request) =>
+    request.url.endsWith("/courses")
+      ? Response.json({ ...success, data: page })
+      : Response.json(success),
+  );
+  const client = createHttpClient({ baseUrl });
+  assert.deepEqual(await client.data("courses"), page);
+  assert.equal(await client.data("archive"), undefined);
+});
+
 await test("request normalizes backend and non-JSON HTTP errors", async (t) => {
   const payload = {
-    status: 400,
+    success: false,
     code: "INVALID_TITLE",
     message: "Invalid title",
+    fieldErrors: { title: "Title is required" },
     path: "/api/v1/courses",
     timestamp: "2026-12-27T00:00:00Z",
   };
@@ -110,6 +130,7 @@ await test("request normalizes backend and non-JSON HTTP errors", async (t) => {
     status: 422,
     code: "INVALID_TITLE",
     message: "Invalid title",
+    fieldErrors: { title: "Title is required" },
     details: payload,
   });
   await assert.rejects(client.request("health"), {
@@ -125,20 +146,20 @@ await test("data distinguishes business failures from invalid success payloads",
     if (request.url.endsWith("/failure")) {
       return Response.json({
         ...success,
-        data: undefined,
-        status: 409,
         code: "DUPLICATE",
         success: false,
+        fieldErrors: { title: "Title already exists" },
       });
     }
     if (request.url.endsWith("/invalid-json")) return new Response("{");
-    return Response.json({ ...success, data: undefined });
+    return Response.json({ ...success, success: "true" });
   });
   const client = createHttpClient({ baseUrl });
   await assert.rejects(client.data("failure"), {
     kind: "api",
-    status: 409,
+    status: 200,
     code: "DUPLICATE",
+    fieldErrors: { title: "Title already exists" },
   });
   await assert.rejects(client.data("invalid-envelope"), {
     kind: "invalid-response",

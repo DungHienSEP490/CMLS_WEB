@@ -15,18 +15,21 @@ type HttpRequestOptions = Omit<RequestInit, "body"> & {
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
-const envelopeSchema = z.object({
-  status: z.number().int(),
+const errorFields = {
   code: z.string(),
+  message: z.string().optional(),
+  fieldErrors: z.record(z.string()).optional(),
+};
+
+const envelopeSchema = z.object({
+  ...errorFields,
   success: z.boolean(),
-  message: z.string(),
-  data: z.unknown(),
+  data: z.unknown().optional(),
+  timestamp: z.string(),
+  path: z.string().optional(),
 });
 
-const httpErrorSchema = z.object({
-  code: z.string().optional(),
-  message: z.string().optional(),
-});
+const httpErrorSchema = z.object(errorFields).partial();
 
 export function createHttpClient({
   baseUrl,
@@ -124,6 +127,7 @@ export function createHttpClient({
       throw new ApiError("http", error?.message || `HTTP ${response.status}`, {
         status: response.status,
         code: error?.code,
+        fieldErrors: error?.fieldErrors,
         details: payload,
       });
     }
@@ -144,7 +148,7 @@ export function createHttpClient({
     async data<T = unknown>(
       endpoint: string,
       options: HttpRequestOptions = {},
-    ) {
+    ): Promise<T | undefined> {
       const { status, payload } = await send(endpoint, options);
       const parsed = envelopeSchema.safeParse(payload);
       if (!parsed.success) {
@@ -155,21 +159,15 @@ export function createHttpClient({
         );
       }
       if (!parsed.data.success) {
-        throw new ApiError("api", parsed.data.message, {
-          status: parsed.data.status,
+        throw new ApiError("api", parsed.data.message || parsed.data.code, {
+          status,
           code: parsed.data.code,
+          fieldErrors: parsed.data.fieldErrors,
           details: payload,
         });
       }
-      if (!Object.hasOwn(parsed.data, "data")) {
-        throw new ApiError(
-          "invalid-response",
-          "The API response is missing data.",
-          { status },
-        );
-      }
 
-      return (parsed.data as ApiResponse<T>).data;
+      return parsed.data.data as ApiResponse<T>["data"];
     },
   };
 }

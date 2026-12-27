@@ -1,15 +1,11 @@
 export type ApiResponse<T> = {
-  status: number;
-  code: string;
   success: boolean;
-  message: string;
-  data: T;
+  code: string;
+  message?: string;
+  data?: T;
+  fieldErrors?: Record<string, string>;
+  timestamp: string;
+  path?: string;
 };
 
-export type ErrorResponse = {
-  code: string;
-  status: number;
-  message: string;
-  path: string;
-  timestamp: string;
-};
+export type ErrorResponse = ApiResponse<never> & { success: false };
