@@ -1,17 +1,10 @@
+import axios, { AxiosError, type AxiosRequestConfig } from "axios";
 import { z } from "zod";
 
 import { apiBaseUrlSchema, env } from "@/config/env";
 import type { ApiResponse } from "@/types/api-response";
 
 import { ApiError } from "./api-error";
-
-type QueryValue = string | number | boolean | null | undefined;
-
-type HttpRequestOptions = Omit<RequestInit, "body"> & {
-  params?: Record<string, QueryValue>;
-} & (
-    { json?: never; body?: BodyInit | null } | { json: unknown; body?: never }
-  );
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -41,11 +34,39 @@ export function createHttpClient({
       : new URL(apiBaseUrlSchema.parse(baseUrl));
   if (base && !base.pathname.endsWith("/")) base.pathname += "/";
 
-  async function send(endpoint: string, options: HttpRequestOptions) {
+  const client = axios.create({
+    baseURL: base?.href,
+    timeout: timeoutMs,
+    allowAbsoluteUrls: false,
+    headers: { Accept: "application/json" },
+    transformResponse(payload: unknown, _headers, status) {
+      if (this.responseType && this.responseType !== "json") return payload;
+      if (payload === "") return undefined;
+      if (typeof payload !== "string") return payload;
+      try {
+        return JSON.parse(payload) as unknown;
+      } catch (cause) {
+        if (status !== undefined && status >= 200 && status < 300) {
+          throw new ApiError(
+            "invalid-response",
+            "Expected a JSON API response.",
+            {
+              cause,
+              status,
+            },
+          );
+        }
+        return undefined;
+      }
+    },
+  });
+
+  client.interceptors.request.use((config) => {
     if (!base) {
       throw new Error("Set VITE_API_BASE_URL before calling the backend.");
     }
 
+    const endpoint = config.url ?? "";
     const url = new URL(endpoint.replace(/^\//, ""), base);
     if (
       URL.canParse(endpoint) ||
@@ -58,98 +79,57 @@ export function createHttpClient({
       );
     }
 
-    const {
-      params,
-      json,
-      body,
-      headers: requestHeaders,
-      signal,
-      ...init
-    } = options;
-    for (const [key, value] of Object.entries(params ?? {})) {
-      if (value != null) url.searchParams.set(key, String(value));
+    config.baseURL = base.href;
+    config.url = url.pathname.slice(base.pathname.length) + url.search;
+    return config;
+  });
+
+  client.interceptors.response.use(undefined, (cause: unknown) => {
+    if (!axios.isAxiosError<unknown>(cause)) throw cause;
+
+    if (axios.isCancel(cause)) {
+      const signal = cause.config?.signal;
+      if (signal?.aborted && "reason" in signal) throw signal.reason;
+      throw cause;
     }
 
-    const headers = new Headers(requestHeaders);
-    if (!headers.has("Accept")) headers.set("Accept", "application/json");
-    if (json !== undefined && !headers.has("Content-Type")) {
-      headers.set("Content-Type", "application/json");
+    if (
+      cause.code === AxiosError.ECONNABORTED ||
+      cause.code === AxiosError.ETIMEDOUT
+    ) {
+      throw new ApiError("timeout", "The API request timed out.", { cause });
     }
 
-    const timeout = AbortSignal.timeout(timeoutMs);
-    const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
-    const request = new Request(url, {
-      ...init,
-      headers,
-      body: json === undefined ? body : JSON.stringify(json),
-      signal: requestSignal,
-    });
+    if (cause.response) {
+      const { status, data: payload } = cause.response;
+      const { data: error } = httpErrorSchema.safeParse(payload);
+      throw new ApiError("http", error?.message || `HTTP ${status}`, {
+        status,
+        code: error?.code,
+        fieldErrors: error?.fieldErrors,
+        details: payload,
+        cause,
+      });
+    }
 
-    let response: Response;
-    let text: string;
-    try {
-      response = await fetch(request);
-      text = await response.text();
-    } catch (cause) {
-      if (requestSignal.aborted) {
-        if (timeout.aborted && requestSignal.reason === timeout.reason) {
-          throw new ApiError("timeout", "The API request timed out.", {
-            cause,
-          });
-        }
-        requestSignal.throwIfAborted();
-      }
+    if (cause.code === AxiosError.ERR_NETWORK || cause.request) {
       throw new ApiError("network", "The API request could not be completed.", {
         cause,
       });
     }
 
-    let payload: unknown;
-    if (text) {
-      try {
-        payload = JSON.parse(text);
-      } catch (cause) {
-        if (response.ok) {
-          throw new ApiError(
-            "invalid-response",
-            "Expected a JSON API response.",
-            {
-              cause,
-              status: response.status,
-            },
-          );
-        }
-      }
-    }
+    throw cause;
+  });
 
-    if (!response.ok) {
-      const { data: error } = httpErrorSchema.safeParse(payload);
-      throw new ApiError("http", error?.message || `HTTP ${response.status}`, {
-        status: response.status,
-        code: error?.code,
-        fieldErrors: error?.fieldErrors,
-        details: payload,
-      });
-    }
-
-    return { status: response.status, payload };
-  }
-
-  return {
-    // Use T = void for endpoints that return no content.
-    async request<T = unknown>(
-      endpoint: string,
-      options: HttpRequestOptions = {},
-    ) {
-      const { payload } = await send(endpoint, options);
-      return payload as T;
-    },
-
+  return Object.assign(client, {
     async data<T = unknown>(
       endpoint: string,
-      options: HttpRequestOptions = {},
+      options: Omit<AxiosRequestConfig<unknown>, "url"> = {},
     ): Promise<T | undefined> {
-      const { status, payload } = await send(endpoint, options);
+      const { status, data: payload } = await client.request<unknown>({
+        ...options,
+        url: endpoint,
+      });
       const parsed = envelopeSchema.safeParse(payload);
       if (!parsed.success) {
         throw new ApiError(
@@ -158,6 +138,7 @@ export function createHttpClient({
           { status },
         );
       }
+
       if (!parsed.data.success) {
         throw new ApiError("api", parsed.data.message || parsed.data.code, {
           status,
@@ -169,7 +150,7 @@ export function createHttpClient({
 
       return parsed.data.data as ApiResponse<T>["data"];
     },
-  };
+  });
 }
 
 export const http = createHttpClient({ baseUrl: env.VITE_API_BASE_URL });

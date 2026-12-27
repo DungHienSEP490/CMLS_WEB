@@ -27,6 +27,13 @@ const success = {
   timestamp: "2026-12-27T00:00:00Z",
 };
 
+function createTestClient(options) {
+  const client = createHttpClient(options);
+  client.defaults.adapter = "fetch";
+  client.defaults.env = { fetch: (...args) => globalThis.fetch(...args) };
+  return client;
+}
+
 await test("env accepts an optional base URL and rejects invalid browser API URLs", () => {
   assert.equal(parseEnv({}).VITE_API_BASE_URL, undefined);
   assert.equal(
@@ -43,33 +50,42 @@ await test("env accepts an optional base URL and rejects invalid browser API URL
 
 await test("an unconfigured client reports the missing setting before sending a request", async () => {
   await assert.rejects(
-    createHttpClient({ baseUrl: undefined }).request("courses"),
+    createHttpClient({ baseUrl: undefined }).get("courses"),
     /VITE_API_BASE_URL/,
   );
 });
 
-await test("data sends JSON and query params without losing the API prefix, and unwraps the envelope", async (t) => {
+await test("Axios post keeps the API prefix, query params, interceptors and response envelope", async (t) => {
   t.mock.method(globalThis, "fetch", async (request) => {
     assert.equal(request.url, baseUrl + "/courses?page=0&active=false");
     assert.equal(request.method, "POST");
     assert.equal(request.headers.get("content-type"), "application/json");
     assert.equal(request.headers.get("accept-language"), "vi");
+    assert.equal(request.headers.get("x-request-source"), "test");
     assert.deepEqual(await request.json(), { title: "React" });
     return Response.json({ ...success, data: { id: 42 } });
   });
-  const client = createHttpClient({ baseUrl });
+  const client = createTestClient({ baseUrl });
+  client.interceptors.request.use((config) => {
+    config.headers.set("X-Request-Source", "test");
+    return config;
+  });
   assert.deepEqual(
-    await client.data("/courses", {
-      method: "POST",
-      params: { page: 0, active: false, omitted: undefined },
-      headers: { "Accept-Language": "vi" },
-      json: { title: "React" },
-    }),
-    { id: 42 },
+    (
+      await client.post(
+        "/courses",
+        { title: "React" },
+        {
+          params: { page: 0, active: false, omitted: undefined },
+          headers: { "Accept-Language": "vi" },
+        },
+      )
+    ).data,
+    { ...success, data: { id: 42 } },
   );
 });
 
-await test("request accepts multipart uploads and a 204 response without parsing JSON", async (t) => {
+await test("Axios post accepts multipart uploads and a 204 response without parsing JSON", async (t) => {
   t.mock.method(globalThis, "fetch", async (request) => {
     assert.match(
       request.headers.get("content-type"),
@@ -81,10 +97,7 @@ await test("request accepts multipart uploads and a 204 response without parsing
   const body = new FormData();
   body.set("title", "React");
   assert.equal(
-    await createHttpClient({ baseUrl }).request("uploads", {
-      method: "POST",
-      body,
-    }),
+    (await createTestClient({ baseUrl }).post("uploads", body)).data,
     undefined,
   );
 });
@@ -104,7 +117,7 @@ await test("data preserves the backend page metadata and accepts a message-only 
       ? Response.json({ ...success, data: page })
       : Response.json(success),
   );
-  const client = createHttpClient({ baseUrl });
+  const client = createTestClient({ baseUrl });
   assert.deepEqual(await client.data("courses"), page);
   assert.equal(await client.data("archive"), undefined);
 });
@@ -123,8 +136,8 @@ await test("request normalizes backend and non-JSON HTTP errors", async (t) => {
       ? Response.json(payload, { status: 422 })
       : new Response("<html>unavailable</html>", { status: 503 }),
   );
-  const client = createHttpClient({ baseUrl });
-  await assert.rejects(client.request("courses"), {
+  const client = createTestClient({ baseUrl });
+  await assert.rejects(client.get("courses"), {
     name: "ApiError",
     kind: "http",
     status: 422,
@@ -133,7 +146,7 @@ await test("request normalizes backend and non-JSON HTTP errors", async (t) => {
     fieldErrors: { title: "Title is required" },
     details: payload,
   });
-  await assert.rejects(client.request("health"), {
+  await assert.rejects(client.get("health"), {
     name: "ApiError",
     kind: "http",
     status: 503,
@@ -154,7 +167,7 @@ await test("data distinguishes business failures from invalid success payloads",
     if (request.url.endsWith("/invalid-json")) return new Response("{");
     return Response.json({ ...success, success: "true" });
   });
-  const client = createHttpClient({ baseUrl });
+  const client = createTestClient({ baseUrl });
   await assert.rejects(client.data("failure"), {
     kind: "api",
     status: 200,
@@ -164,22 +177,23 @@ await test("data distinguishes business failures from invalid success payloads",
   await assert.rejects(client.data("invalid-envelope"), {
     kind: "invalid-response",
   });
-  await assert.rejects(client.request("invalid-json"), {
+  await assert.rejects(client.get("invalid-json"), {
     kind: "invalid-response",
   });
 });
 
 await test("request classifies network failure or timeout and preserves caller cancellation", async (t) => {
   t.mock.method(globalThis, "fetch", async (request) => {
-    if (request.url.endsWith("/offline")) throw new TypeError("offline");
+    if (request.url.endsWith("/offline"))
+      throw new TypeError("Failed to fetch");
     await delay(500, undefined, { signal: request.signal });
     return Response.json(success);
   });
-  const client = createHttpClient({ baseUrl, timeoutMs: 15 });
-  await assert.rejects(client.request("offline"), { kind: "network" });
-  await assert.rejects(client.request("slow"), { kind: "timeout" });
+  const client = createTestClient({ baseUrl, timeoutMs: 15 });
+  await assert.rejects(client.get("offline"), { kind: "network" });
+  await assert.rejects(client.get("slow"), { kind: "timeout" });
   const controller = new AbortController();
-  const aborted = client.request("cancelled", { signal: controller.signal });
+  const aborted = client.get("cancelled", { signal: controller.signal });
   controller.abort();
   await assert.rejects(aborted, { name: "AbortError" });
 });
@@ -190,13 +204,13 @@ await test("request rejects endpoints outside the configured API prefix", async 
     sent += 1;
     return Response.json(success);
   });
-  const client = createHttpClient({ baseUrl });
+  const client = createTestClient({ baseUrl });
   for (const path of [
     "../private",
     "//other.example.test/path",
     "https://other.example.test/",
   ]) {
-    await assert.rejects(client.request(path), TypeError);
+    await assert.rejects(client.get(path), TypeError);
   }
   assert.equal(sent, 0);
 });

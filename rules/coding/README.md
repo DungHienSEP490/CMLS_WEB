@@ -26,9 +26,9 @@ Adapted from `template-react-router/RULES.md` for the existing Vite SPA. Apply t
 
 ## API, state and auth — when introduced
 
-The fetch-based HTTP core is available now. Add domain modules, query hooks and auth state only when an actual integration needs them.
+The Axios HTTP core is available now. Add domain modules, query hooks and auth state only when an actual integration needs them.
 
-- Centralize the HTTP client in `src/lib/http.ts`. Keep calls, backend envelope unwrapping and response mapping in `src/apis/<domain>.api.ts`, with no UI effects there. Map backend errors centrally using the agreed error contract. Colocate feature types; put truly shared domain types in `src/types/`.
+- Centralize the Axios client in `src/lib/http.ts`. Keep calls and response mapping in `src/apis/<domain>.api.ts`, with no UI effects there. Use `http.data()` to unwrap the common envelope; use Axios methods when the full response is needed. Map backend errors centrally using the agreed error contract. Colocate feature types; put truly shared domain types in `src/types/`.
 - If React Query is adopted, keep query/mutation hooks in `src/hooks/queries/` and reusable query keys in `src/constants/query-keys.ts`. Keep cache invalidation and query lifecycle in that layer; keep UI-specific navigation and notifications in the feature. Do not duplicate server state in a client store. Prefer local state or the existing providers; reserve Zustand, if adopted, for shared client/auth state.
 - Validate public env values with Zod in [env.ts](../../src/config/env.ts) and read application-specific `import.meta.env` values there only. Update [.env.example](../../.env.example) for each new variable. Never commit real env files or put secrets in `VITE_*`.
 - When real auth is implemented, use a single session source and central guards in the route tree, not scattered checks in pages. Keep protected/guest-only routes consistent, validate any `redirectTo` as a safe same-app path, and clear stored access and refresh tokens on sign-out if the session uses them.

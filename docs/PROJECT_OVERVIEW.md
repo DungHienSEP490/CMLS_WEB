@@ -218,7 +218,7 @@ Mở `src/App.tsx`, import trang và khai báo `<Route>` trong đúng layout (`A
 ### Bước 5: Tích hợp Backend API & State (khi mở rộng dự án)
 Core API dùng [http.ts](../src/lib/http.ts) và các kiểu [ApiResponse/ErrorResponse](../src/types/api-response.ts), [PageResponse/PaginationParams](../src/types/pagination.ts). Khi nối backend, sao chép [.env.example](../.env.example) thành `.env.local` rồi đặt `VITE_API_BASE_URL`. SPA không cần biến này nếu chưa gọi API.
 
-Trong module API theo domain, dùng `http.data<T>(endpoint, options)` để lấy `data` từ envelope. Kết quả là `T | undefined` vì Jackson có thể bỏ trường `data` khi giá trị là `null` (ví dụ `okMessage`). Dùng `http.request<ApiResponse<T>>()` nếu cần đọc cả `message` của response, hoặc `http.request<void>()` cho HTTP 204 không có body. Truyền `params` cho query string, `json` cho JSON body, hoặc `body` cho `FormData`. Ví dụ:
+Trong module API theo domain, dùng `http.get<ApiResponse<T>>(url)` hoặc `http.post<ApiResponse<T>>(url, body)` khi cần Axios response đầy đủ; `response.data` là envelope và `response.data.data` là payload. Axios nhận `params` trong config và nhận object JSON hoặc `FormData` làm body. Với endpoint trả envelope, có thể dùng `http.data<T>(url, config)` để lấy payload và xử lý `success: false` tập trung. Kết quả là `T | undefined` vì Jackson có thể bỏ trường `data` (ví dụ `okMessage`). Ví dụ:
 
 ```ts
 return http.data<PageResponse<Course>>("courses", {
