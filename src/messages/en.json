@@ -11,6 +11,11 @@
     "confirm": "Confirm",
     "cancel": "Cancel"
   },
+  "homePage": {
+    "title": "Home",
+    "description": "Open the CMLS dashboard to access your workspace.",
+    "openDashboard": "Open dashboard"
+  },
   "sidebar": {
     "groups": {
       "menu": "Menu",
@@ -22,6 +27,7 @@
       "pro": "pro"
     },
     "items": {
+      "home": "Home",
       "dashboard": "Dashboard",
       "ecommerceHome": "Ecommerce",
       "analytics": "Analytics",

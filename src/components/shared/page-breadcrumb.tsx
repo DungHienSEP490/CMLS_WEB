@@ -6,6 +6,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { ROUTE_PATHS } from "@/config/paths";
 
 interface BreadcrumbProps {
   pageTitle: string;
@@ -21,7 +22,7 @@ export function PageBreadcrumb({ pageTitle }: BreadcrumbProps) {
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink to="/">Home</BreadcrumbLink>
+            <BreadcrumbLink to={ROUTE_PATHS.dashboard}>Home</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>

@@ -11,6 +11,11 @@
     "confirm": "Bestätigen",
     "cancel": "Abbrechen"
   },
+  "homePage": {
+    "title": "Startseite",
+    "description": "Öffne das CMLS-Dashboard, um auf deinen Arbeitsbereich zuzugreifen.",
+    "openDashboard": "Dashboard öffnen"
+  },
   "sidebar": {
     "groups": {
       "menu": "Menü",
@@ -22,6 +27,7 @@
       "pro": "pro"
     },
     "items": {
+      "home": "Startseite",
       "dashboard": "Dashboard",
       "ecommerceHome": "E-Commerce",
       "analytics": "Analytik",

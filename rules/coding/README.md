@@ -4,9 +4,9 @@ Adapted from `template-react-router/RULES.md` for the existing Vite SPA. Apply t
 
 ## Structure and routing
 
-- [App.tsx](../../src/App.tsx) is the only route registry. Use static imports and import routing APIs from `react-router`, not `react-router-dom`. Do not introduce framework-mode route files, generated routes, loaders/actions, or SSR as part of ordinary feature work.
+- [App.tsx](../../src/App.tsx) is the only route registry. Declare URLs in [ROUTE_PATHS](../../src/config/paths.ts) and reuse them in route declarations, sidebar and internal links. Use static imports and routing APIs from `react-router`, not `react-router-dom`. Do not introduce framework-mode route files, generated routes, loaders/actions, or SSR as part of ordinary feature work.
 - Keep route declarations thin. Render pages from `src/pages/main/` or `src/pages/others/`; those folders are organizational, not layout boundaries. Register the page under the appropriate `AppLayout`, `AuthLayout`, or no-layout group.
-- Keep page-only components, schemas, types and data in the feature folder. Use `index.tsx` or `page.tsx` as the page entry and follow established sibling exports. Add `PageMeta` and, for inner pages where appropriate, `PageBreadcrumb`.
+- Keep page-only components, schemas, types and data in the feature folder. For new pages, default-export the component from its implementation file and expose it as a named export through the feature's `index.ts` barrel (see [HomePage](../../src/pages/main/home/index.ts)). Keep established exports for existing pages. Add `PageMeta` and, for inner pages where appropriate, `PageBreadcrumb`.
 - If a page belongs in the sidebar, update [sidebar data](../../src/components/layout/app-layout/sidebar/data.tsx) and add its `sidebar.items.<key>` label in all four locale files.
 
 ## Naming, imports and components
@@ -31,7 +31,7 @@ The Axios HTTP core and TanStack Query provider are available now. Add domain mo
 - Centralize the Axios client in `src/lib/http.ts`. Keep calls and response mapping in `src/apis/<domain>.api.ts`, with no UI effects there. Use `http.data()` to unwrap the common envelope; use Axios methods when the full response is needed. Map backend errors centrally using the agreed error contract. Colocate feature types; put truly shared domain types in `src/types/`.
 - Use the shared [QueryClient](../../src/lib/query-client.ts) for server state. Keep query/mutation hooks in `src/hooks/queries/` and reusable query keys in `src/constants/query-keys.ts`. Include all filters and pagination in the query key, pass the query's `signal` to the API module, and invalidate affected keys after mutations. Keep UI-specific navigation and notifications in the feature. Do not duplicate server state in a client store.
 - Validate public env values with Zod in [env.ts](../../src/config/env.ts) and read application-specific `import.meta.env` values there only. Update [.env.example](../../.env.example) for each new variable. Never commit real env files or put secrets in `VITE_*`.
-- When real auth is implemented, use a single session source and central guards in the route tree, not scattered checks in pages. Keep protected/guest-only routes consistent, validate any `redirectTo` as a safe same-app path, and clear stored access and refresh tokens on sign-out if the session uses them.
+- When real auth is implemented, pass the same session status to [ProtectedRoute and GuestRoute](../../src/routes/guards/index.ts) in the route tree, not scattered checks in pages. Use the [redirect helper](../../src/routes/redirect-to.ts) after login rather than navigating to user-provided `redirectTo` directly. Clear stored access and refresh tokens on sign-out if the session uses them.
 
 ## Quality and Git
 

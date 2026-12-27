@@ -11,6 +11,11 @@
     "confirm": "Confirmar",
     "cancel": "Cancelar"
   },
+  "homePage": {
+    "title": "Inicio",
+    "description": "Abre el panel de CMLS para acceder a tu espacio de trabajo.",
+    "openDashboard": "Abrir el panel"
+  },
   "sidebar": {
     "groups": {
       "menu": "Menú",
@@ -22,6 +27,7 @@
       "pro": "pro"
     },
     "items": {
+      "home": "Inicio",
       "dashboard": "Panel",
       "ecommerceHome": "Comercio electrónico",
       "analytics": "Analítica",

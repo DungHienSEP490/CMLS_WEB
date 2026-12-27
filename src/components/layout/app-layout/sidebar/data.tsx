@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from "@/config/paths";
 import {
   BoxIcon,
   CalendarIcon,
@@ -15,34 +16,41 @@ export const navItems: NavItem[] = [
   {
     icon: <LayoutGridIcon className="size-6" />,
     key: "dashboard",
-    subItems: [{ key: "ecommerceHome", path: "/" }],
+    subItems: [
+      { key: "ecommerceHome", path: ROUTE_PATHS.dashboard },
+      { key: "home", path: ROUTE_PATHS.home },
+    ],
   },
   {
     icon: <CalendarIcon className="size-6" />,
     key: "calendar",
-    path: "/calendar",
+    path: ROUTE_PATHS.calendar,
   },
   {
     icon: <UserCircleIcon className="size-6" />,
     key: "userProfile",
-    path: "/profile",
+    path: ROUTE_PATHS.profile,
   },
   {
     key: "forms",
     icon: <ListIcon className="size-6" />,
-    subItems: [{ key: "formElements", path: "/form-elements", pro: false }],
+    subItems: [
+      { key: "formElements", path: ROUTE_PATHS.formElements, pro: false },
+    ],
   },
   {
     key: "tables",
     icon: <TableIcon className="size-6" />,
-    subItems: [{ key: "basicTables", path: "/basic-tables", pro: false }],
+    subItems: [
+      { key: "basicTables", path: ROUTE_PATHS.basicTables, pro: false },
+    ],
   },
   {
     key: "pages",
     icon: <PageIcon className="size-6" />,
     subItems: [
-      { key: "blankPage", path: "/blank" },
-      { key: "error404", path: "/error-404" },
+      { key: "blankPage", path: ROUTE_PATHS.blank },
+      { key: "error404", path: ROUTE_PATHS.error404 },
     ],
   },
 ];
@@ -52,28 +60,28 @@ export const othersItems: NavItem[] = [
     icon: <PieChartIcon className="size-6" />,
     key: "charts",
     subItems: [
-      { key: "lineChart", path: "/line-chart", pro: false },
-      { key: "barChart", path: "/bar-chart", pro: false },
+      { key: "lineChart", path: ROUTE_PATHS.lineChart, pro: false },
+      { key: "barChart", path: ROUTE_PATHS.barChart, pro: false },
     ],
   },
   {
     icon: <BoxIcon className="size-6" />,
     key: "uiElements",
     subItems: [
-      { key: "alerts", path: "/alerts" },
-      { key: "avatar", path: "/avatars" },
-      { key: "badge", path: "/badge" },
-      { key: "buttons", path: "/buttons" },
-      { key: "images", path: "/images" },
-      { key: "videos", path: "/videos" },
+      { key: "alerts", path: ROUTE_PATHS.alerts },
+      { key: "avatar", path: ROUTE_PATHS.avatars },
+      { key: "badge", path: ROUTE_PATHS.badges },
+      { key: "buttons", path: ROUTE_PATHS.buttons },
+      { key: "images", path: ROUTE_PATHS.images },
+      { key: "videos", path: ROUTE_PATHS.videos },
     ],
   },
   {
     icon: <PluginIcon className="size-6" />,
     key: "authentication",
     subItems: [
-      { key: "signIn", path: "/signin", pro: false },
-      { key: "signUp", path: "/signup", pro: false },
+      { key: "signIn", path: ROUTE_PATHS.signIn, pro: false },
+      { key: "signUp", path: ROUTE_PATHS.signUp, pro: false },
     ],
   },
 ];

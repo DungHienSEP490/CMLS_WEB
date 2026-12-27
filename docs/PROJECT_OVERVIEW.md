@@ -207,10 +207,17 @@ export default function CoursesPage() {
 ```
 
 ### Bước 3: Đăng ký Route trong `src/App.tsx`
-Mở `src/App.tsx`, import trang và khai báo `<Route>` trong đúng layout (`AppLayout` hoặc `AuthLayout`):
+Khai báo URL trong [ROUTE_PATHS](../src/config/paths.ts), sau đó import trang từ barrel của feature và đăng ký route trong đúng layout tại [App.tsx](../src/App.tsx). [HomePage](../src/pages/main/home/index.ts) là ví dụ: URL `/home` dùng `AppLayout`, còn URL `/` vẫn là dashboard hiện tại.
+
 ```tsx
-<Route path="/courses" element={<CoursesPage />} />
+import { ROUTE_PATHS } from "@/config/paths";
+import { HomePage } from "@/pages/main/home";
+
+// Bên trong AppLayout
+<Route path={ROUTE_PATHS.home} element={<HomePage />} />;
 ```
+
+[ProtectedRoute / GuestRoute](../src/routes/guards/index.ts) là layout guards cho các route con. Khi nối auth thật, truyền trạng thái từ cùng một session store: `loading`, `guest` hoặc `authenticated`. Gắn `ProtectedRoute` bên ngoài nhóm cần đăng nhập và `GuestRoute` bên ngoài nhóm chỉ dành cho khách. `ProtectedRoute` giữ path/query/hash trong `redirectTo`; `GuestRoute` và form đăng nhập dùng [getPostLoginRedirect](../src/routes/redirect-to.ts) để loại URL ngoài app hoặc quay lại trang auth. Hiện chưa gắn guards vào route tree để không khóa dashboard và form demo.
 
 ### Bước 4: Cập nhật Sidebar Navigation & i18n (nếu cần hiển thị trên menu)
 1. Thêm mục điều hướng vào `src/components/layout/app-layout/sidebar/data.tsx`.
