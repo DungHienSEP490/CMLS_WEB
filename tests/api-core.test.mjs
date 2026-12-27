@@ -5,6 +5,7 @@ import { createServer } from "vite";
 
 let vite;
 let ApiError;
+let createAuthApi;
 let createHttpClient;
 let parseEnv;
 let queryClient;
@@ -16,6 +17,7 @@ before(async () => {
   ({ createHttpClient } = await vite.ssrLoadModule("/src/lib/http.ts"));
   ({ parseEnv } = await vite.ssrLoadModule("/src/config/env.ts"));
   ({ ApiError } = await vite.ssrLoadModule("/src/lib/api-error.ts"));
+  ({ createAuthApi } = await vite.ssrLoadModule("/src/apis/auth.api.ts"));
   ({ queryClient } = await vite.ssrLoadModule("/src/lib/query-client.ts"));
 });
 
@@ -36,6 +38,63 @@ function createTestClient(options) {
   client.defaults.env = { fetch: (...args) => globalThis.fetch(...args) };
   return client;
 }
+
+await test("auth API examples post public credentials and refresh through a bearer header only", async (t) => {
+  const credentials = {
+    email: "user@example.test",
+    password: "example-password",
+  };
+  const registration = { ...credentials, firstName: "An", lastName: "Tran" };
+  const tokens = { accessToken: "next-access", refreshToken: "next-refresh" };
+  t.mock.method(globalThis, "fetch", async (request) => {
+    assert.equal(request.method, "POST");
+    assert.equal(request.credentials, "omit");
+    assert.equal(request.headers.get("cookie"), null);
+
+    switch (new URL(request.url).pathname) {
+      case "/api/v1/auth/login":
+        assert.equal(request.headers.get("authorization"), null);
+        assert.deepEqual(await request.json(), credentials);
+        return Response.json({ ...success, data: tokens });
+      case "/api/v1/auth/register":
+        assert.equal(request.headers.get("authorization"), null);
+        assert.deepEqual(await request.json(), registration);
+        return Response.json(success, { status: 201 });
+      case "/api/v1/auth/refresh":
+        assert.equal(
+          request.headers.get("authorization"),
+          "Bearer old-refresh",
+        );
+        assert.equal(await request.text(), "");
+        return Response.json({ ...success, data: tokens });
+      default:
+        assert.fail(`Unexpected auth request: ${request.url}`);
+    }
+  });
+
+  const client = createTestClient({
+    baseUrl,
+    auth: {
+      getAccessToken: () => "old-access",
+      isTokenExpired: () => false,
+      refreshAccessToken: () =>
+        assert.fail("Do not auto-refresh an auth request"),
+    },
+  });
+  const api = createAuthApi(client);
+  assert.deepEqual(await api.login(credentials), tokens);
+  assert.equal(await api.register(registration), undefined);
+  assert.deepEqual(await api.refreshToken("old-refresh"), tokens);
+});
+
+await test("auth API rejects a login success envelope without tokens", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json(success));
+  const api = createAuthApi(createTestClient({ baseUrl }));
+  await assert.rejects(
+    api.login({ email: "user@example.test", password: "example-password" }),
+    { name: "ApiError", kind: "invalid-response" },
+  );
+});
 
 await test("HTTP client omits cookies but still sends session and locale headers", async (t) => {
   t.mock.method(globalThis, "fetch", async (request) => {

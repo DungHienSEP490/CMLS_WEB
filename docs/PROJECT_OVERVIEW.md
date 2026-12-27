@@ -234,6 +234,8 @@ return http.data<PageResponse<Course>>("courses", {
 
 [QueryClient](../src/lib/query-client.ts) dùng `staleTime` 30 giây, giữ cache không còn observer trong 5 phút và không tự refetch khi focus cửa sổ. Query chỉ retry tối đa một lần cho lỗi mạng, timeout hoặc HTTP 5xx; mutation không tự retry. Khi viết query hook, truyền `signal` sang HTTP client và để `queryFn` trả dữ liệu xác định hoặc ném lỗi (không trả `undefined`).
 
+[auth.api.ts](../src/apis/auth.api.ts) là mẫu khai báo API theo domain. Với `VITE_API_BASE_URL` kết thúc bằng `/api/`, mẫu khai báo ba request POST: `/api/auth/login`, `/api/auth/register` và `/api/auth/refresh`. Login/register không gửi access token; refresh gửi refresh token thô qua `Authorization: Bearer ...`, không có body hay cookie. Mẫu giả định login/refresh trả cặp token và register trả envelope thành công có thể không có `data`. Cần đối chiếu path, payload và response với backend trước khi nối vào form; module không tự gọi API hay lưu token.
+
 ### Bước 6: Kiểm tra chất lượng trước khi commit
 ```bash
 npm run format
