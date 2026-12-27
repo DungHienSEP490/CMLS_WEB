@@ -4,8 +4,10 @@ import { setTimeout as delay } from "node:timers/promises";
 import { createServer } from "vite";
 
 let vite;
+let ApiError;
 let createHttpClient;
 let parseEnv;
+let queryClient;
 
 before(async () => {
   vite = await createServer({
@@ -13,6 +15,8 @@ before(async () => {
   });
   ({ createHttpClient } = await vite.ssrLoadModule("/src/lib/http.ts"));
   ({ parseEnv } = await vite.ssrLoadModule("/src/config/env.ts"));
+  ({ ApiError } = await vite.ssrLoadModule("/src/lib/api-error.ts"));
+  ({ queryClient } = await vite.ssrLoadModule("/src/lib/query-client.ts"));
 });
 
 after(async () => {
@@ -213,4 +217,36 @@ await test("request rejects endpoints outside the configured API prefix", async 
     await assert.rejects(client.get(path), TypeError);
   }
   assert.equal(sent, 0);
+});
+
+await test("query retries transient failures once, caches success, and does not retry validation errors", async (t) => {
+  t.after(() => queryClient.clear());
+
+  let calls = 0;
+  const courses = {
+    queryKey: ["courses", { page: 0 }],
+    retryDelay: 0,
+    queryFn: () => {
+      calls++;
+      if (calls === 1) throw new ApiError("network", "Offline");
+      return [{ id: 42 }];
+    },
+  };
+  assert.deepEqual(await queryClient.fetchQuery(courses), [{ id: 42 }]);
+  assert.deepEqual(await queryClient.fetchQuery(courses), [{ id: 42 }]);
+  assert.equal(calls, 2);
+
+  let validationCalls = 0;
+  await assert.rejects(
+    queryClient.fetchQuery({
+      queryKey: ["courses", { page: -1 }],
+      retryDelay: 0,
+      queryFn: () => {
+        validationCalls++;
+        throw new ApiError("http", "Invalid page", { status: 422 });
+      },
+    }),
+    { kind: "http", status: 422 },
+  );
+  assert.equal(validationCalls, 1);
 });

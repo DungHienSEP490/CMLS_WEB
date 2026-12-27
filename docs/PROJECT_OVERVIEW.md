@@ -17,6 +17,7 @@ Tài liệu này cung cấp cái nhìn tổng quan về kiến trúc mã nguồn
 | Routing | React Router | `react-router` v8 (import trực tiếp từ `react-router`, không dùng `react-router-dom`) |
 | Forms & Validation | React Hook Form + Zod | `@hookform/resolvers` + `zod` + `Field` primitives |
 | Data Table | TanStack Table | `@tanstack/react-table` v9 |
+| Server State | TanStack Query | `@tanstack/react-query` v5, dùng chung một QueryClient |
 | Charts & Calendar | ApexCharts, FullCalendar | `react-apexcharts`, `@fullcalendar/react`, `flatpickr` |
 | Maps | Leaflet, MapLibre, jsVectorMap | Tích hợp sẵn cho các widget bản đồ |
 | i18n | i18next + react-i18next | Hỗ trợ 4 ngôn ngữ (`en`, `ar` RTL, `es`, `de`), cú pháp ICU |
@@ -66,7 +67,7 @@ npm run format:check
 ```text
 src/
 ├── main.tsx                     # Entry point: StrictMode → BrowserRouter → ThemeProvider
-│                                #   → HelmetProvider → I18nProvider → TooltipProvider → App
+│                                #   → HelmetProvider → I18nProvider → QueryClientProvider → TooltipProvider → App
 ├── App.tsx                      # Nguồn đăng ký Route DUY NHẤT của toàn ứng dụng
 ├── index.css                    # Toàn bộ cấu hình Tailwind v4 (@theme, @utility, dark mode, overrides)
 │
@@ -228,6 +229,8 @@ return http.data<PageResponse<Course>>("courses", {
 ```
 
 `PageResponse<T>` giữ nguyên `items` và metadata của Spring Data; `page` bắt đầu từ 0. [ApiError](../src/lib/api-error.ts) lấy `status` từ HTTP, không phải từ body, và giữ `code` cùng `fieldErrors` nếu backend trả về. Hủy request qua `AbortSignal` giữ nguyên lý do hủy. Core không tự gắn token, refresh, retry, toast hay redirect. Tách query hooks và auth guard theo [coding rules](../rules/coding/README.md#api-state-and-auth--when-introduced) khi có nhu cầu thực tế.
+
+[QueryClient](../src/lib/query-client.ts) dùng `staleTime` 30 giây, giữ cache không còn observer trong 5 phút và không tự refetch khi focus cửa sổ. Query chỉ retry tối đa một lần cho lỗi mạng, timeout hoặc HTTP 5xx; mutation không tự retry. Khi viết query hook, truyền `signal` sang HTTP client và để `queryFn` trả dữ liệu xác định hoặc ném lỗi (không trả `undefined`).
 
 ### Bước 6: Kiểm tra chất lượng trước khi commit
 ```bash
