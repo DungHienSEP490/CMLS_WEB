@@ -18,6 +18,11 @@ export default defineConfig([
     ],
     languageOptions: { ecmaVersion: "latest", globals: globals.browser },
   },
+  {
+    files: ["tests/**/*.mjs"],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.node },
+  },
   // MUST be last: disables every rule already enabled in .oxlintrc.json
   ...oxlint.buildFromOxlintConfigFile("./.oxlintrc.json", {
     typeAware: true,
