@@ -33,23 +33,36 @@ const success = {
 
 function createTestClient(options) {
   const client = createHttpClient(options);
-  client.defaults.adapter = "fetch";
   client.defaults.env = { fetch: (...args) => globalThis.fetch(...args) };
   return client;
 }
 
-await test("HTTP client uses the template's cookie and locale defaults without overriding explicit headers", async (t) => {
+await test("HTTP client omits cookies but still sends session and locale headers", async (t) => {
   t.mock.method(globalThis, "fetch", async (request) => {
-    assert.equal(request.credentials, "include");
+    assert.equal(request.credentials, "omit");
+    assert.equal(request.headers.get("cookie"), null);
+    assert.equal(request.headers.get("authorization"), "Bearer header-token");
     return Response.json({
       ...success,
       data: request.headers.get("accept-language"),
     });
   });
   const client = createTestClient({ baseUrl, getLocale: () => "vi" });
-  assert.equal(await client.data("courses"), "vi");
   assert.equal(
-    await client.data("courses", { headers: { "Accept-Language": "en" } }),
+    await client.data("courses", {
+      headers: { Authorization: "Bearer header-token" },
+    }),
+    "vi",
+  );
+  assert.equal(
+    await client.data("courses", {
+      withCredentials: true,
+      headers: {
+        "Accept-Language": "en",
+        Authorization: "Bearer header-token",
+        Cookie: "session=ignored",
+      },
+    }),
     "en",
   );
 });

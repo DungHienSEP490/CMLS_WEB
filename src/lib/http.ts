@@ -83,7 +83,6 @@ class HttpClient {
     const client = axios.create({
       baseURL: base?.href,
       timeout: timeoutMs,
-      withCredentials: true,
       allowAbsoluteUrls: false,
       headers: { Accept: "application/json" },
       transformResponse(payload: unknown, _headers, status) {
@@ -128,6 +127,11 @@ class HttpClient {
 
       config.baseURL = base.href;
       config.url = url.pathname.slice(base.pathname.length) + url.search;
+      // The Axios Fetch adapter omits cookies even for same-origin requests.
+      config.adapter = "fetch";
+      config.withCredentials = false;
+      config.withXSRFToken = false;
+      config.headers.delete("Cookie");
       if (!config.headers.has("Accept-Language")) {
         config.headers.set("Accept-Language", getLocale());
       }
