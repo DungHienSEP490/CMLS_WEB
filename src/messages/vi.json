@@ -49,6 +49,7 @@
       "transactions": "Transactions",
       "singleTransaction": "Single Transaction",
       "calendar": "Calendar",
+      "customers": "Khách hàng",
       "userProfile": "User Profile",
       "task": "Task",
       "taskList": "List",
@@ -1058,6 +1059,79 @@
         "accountExecutive": "Account Executive"
       },
       "noEmployees": "No employees found matching the selected criteria."
+    }
+  },
+  "customers": {
+    "title": "Khách hàng",
+    "meta": {
+      "title": "Khách hàng | CMLS",
+      "description": "Xem, tìm kiếm và lọc khách hàng theo phân hạng (Khách lẻ, Nhà thầu, Đại lý phân phối)"
+    },
+    "stats": {
+      "total": "Tổng khách hàng",
+      "retail": "Khách lẻ",
+      "contractor": "Nhà thầu",
+      "agent": "Đại lý phân phối"
+    },
+    "tiers": {
+      "RETAIL": "Khách lẻ",
+      "CONTRACTOR": "Nhà thầu",
+      "AGENT": "Đại lý phân phối"
+    },
+    "statuses": {
+      "ACTIVE": "Đang hoạt động",
+      "INACTIVE": "Ngừng giao dịch"
+    },
+    "filters": {
+      "tierAriaLabel": "Lọc khách hàng theo phân hạng",
+      "allTiers": "Tất cả phân hạng",
+      "statusLabel": "Trạng thái",
+      "allStatuses": "Tất cả",
+      "searchPlaceholder": "Tìm theo mã KH, tên, công ty, SĐT, email hoặc MST...",
+      "clearSearch": "Xóa tìm kiếm",
+      "reset": "Xóa bộ lọc"
+    },
+    "table": {
+      "code": "Mã KH",
+      "customer": "Khách hàng",
+      "tier": "Phân hạng",
+      "contact": "Liên hệ",
+      "creditLimit": "Hạn mức công nợ",
+      "currentDebt": "Dư nợ hiện tại",
+      "paymentTerm": "Kỳ hạn",
+      "termDays": "{days} ngày",
+      "codTerm": "COD",
+      "status": "Trạng thái"
+    },
+    "empty": {
+      "title": "Không tìm thấy khách hàng",
+      "description": "Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc đã chọn."
+    },
+    "error": {
+      "title": "Không tải được danh sách khách hàng",
+      "fallback": "Đã xảy ra lỗi khi gọi API. Vui lòng thử lại.",
+      "retry": "Thử lại"
+    },
+    "sort": {
+      "label": "Sắp xếp",
+      "ascending": "Tăng dần",
+      "descending": "Giảm dần",
+      "fields": {
+        "createdAt": "Ngày tạo",
+        "updatedAt": "Ngày cập nhật",
+        "id": "ID",
+        "customerCode": "Mã KH",
+        "name": "Tên khách hàng",
+        "tier": "Phân hạng",
+        "creditLimit": "Hạn mức công nợ",
+        "currentDebt": "Dư nợ hiện tại",
+        "paymentTermDays": "Kỳ hạn thanh toán",
+        "status": "Trạng thái"
+      }
+    },
+    "pagination": {
+      "pageSize": "Hiển thị",
+      "summary": "Hiển thị {shown} / {total} khách hàng"
     }
   }
 }

@@ -1,7 +1,7 @@
 import type { ComponentType, SVGProps } from "react";
 
-// Direct imports (not the `@/icons` barrel) keep this module's graph small.
-import UsFlagIcon from "@/icons/flag-us.svg?react";
+// Direct import keeps this module's graph small.
+import { GlobeIcon } from "@/icons/globe";
 
 import { type Locale, isRtl, routing } from "./routing";
 
@@ -16,7 +16,7 @@ export interface Language {
 }
 
 export const languages: readonly Language[] = [
-  { id: "en", name: "English", shortName: "EN", FlagIcon: UsFlagIcon },
+  { id: "vi", name: "Tiếng Việt", shortName: "VI", FlagIcon: GlobeIcon },
 ];
 
 const defaultLanguage = languages.find(

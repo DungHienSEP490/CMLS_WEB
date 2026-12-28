@@ -8,6 +8,7 @@ import {
   PluginIcon,
   TableIcon,
   UserCircleIcon,
+  UsersIcon,
 } from "@/icons";
 import type { NavItem } from "./types";
 
@@ -16,6 +17,11 @@ export const navItems: NavItem[] = [
     icon: <LayoutGridIcon className="size-6" />,
     key: "dashboard",
     subItems: [{ key: "ecommerceHome", path: "/" }],
+  },
+  {
+    icon: <UsersIcon className="size-6" />,
+    key: "customers",
+    path: "/customers",
   },
   {
     icon: <CalendarIcon className="size-6" />,
