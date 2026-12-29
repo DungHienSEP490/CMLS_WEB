@@ -30,7 +30,7 @@ import {
 } from "./types";
 
 const selectClassName =
-  "h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-theme-xs outline-hidden transition-colors duration-150 hover:border-slate-300 focus:border-slate-500 focus:ring-3 focus:ring-slate-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+  "h-10 cursor-pointer rounded-lg border border-slate-200 bg-white ps-3.5 pe-9 text-sm text-slate-700 shadow-theme-xs outline-hidden transition-colors duration-150 hover:border-slate-300 focus:border-slate-500 focus:ring-3 focus:ring-slate-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState<AuditLogItem[]>([]);

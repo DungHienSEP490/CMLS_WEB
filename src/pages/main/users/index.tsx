@@ -39,7 +39,7 @@ import {
 } from "./types";
 
 const selectClassName =
-  "h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-theme-xs outline-hidden transition-colors duration-150 hover:border-slate-300 focus:border-slate-500 focus:ring-3 focus:ring-slate-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+  "h-10 cursor-pointer rounded-lg border border-slate-200 bg-white ps-3.5 pe-9 text-sm text-slate-700 shadow-theme-xs outline-hidden transition-colors duration-150 hover:border-slate-300 focus:border-slate-500 focus:ring-3 focus:ring-slate-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 export default function UsersManagementPage() {
   const [users, setUsers] = useState<UserSummary[]>([]);
@@ -288,15 +288,15 @@ export default function UsersManagementPage() {
           {/* Filter & Search Bar */}
           <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-1 flex-wrap items-center gap-2.5">
-              <div className="relative w-full sm:w-72">
+              <div className="relative w-full sm:w-80 lg:w-96">
                 <SearchIcon
                   className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
                   aria-hidden="true"
                 />
                 <Input
                   aria-label="Tìm kiếm người dùng"
-                  className="h-10 rounded-lg ps-9 text-sm"
-                  placeholder="Tìm tên đăng nhập, họ tên, email, SĐT..."
+                  className="h-10 rounded-lg ps-9 pe-3 text-sm"
+                  placeholder="Tìm username, họ tên, email, SĐT..."
                   value={keyword}
                   onChange={(e) => {
                     setKeyword(e.target.value);

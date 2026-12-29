@@ -38,7 +38,7 @@ const ROLES: UserRole[] = [
 const LICENSE_CLASSES: DriverLicenseClass[] = ["B2", "C", "D", "E", "FC"];
 
 const selectClassName =
-  "h-11 w-full cursor-pointer rounded-[10px] border border-slate-300 bg-white px-3.5 text-sm text-slate-800 shadow-theme-xs outline-hidden transition-colors duration-150 focus:border-slate-500 focus:ring-3 focus:ring-slate-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+  "h-11 w-full cursor-pointer rounded-[10px] border border-slate-300 bg-white ps-3.5 pe-9 text-sm text-slate-800 shadow-theme-xs outline-hidden transition-colors duration-150 focus:border-slate-500 focus:ring-3 focus:ring-slate-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 interface CreateUserDialogProps {
   open: boolean;
