@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  AlertIcon,
   CheckCircleIcon,
   EyeIcon,
   KeyIcon,
@@ -50,21 +51,27 @@ export default function UsersManagementPage() {
   const [loading, setLoading] = useState(true);
   const [isMockMode, setIsMockMode] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ title: string; detail?: string } | null>(
-    null,
-  );
+  const [toast, setToast] = useState<{
+    variant: "success" | "error";
+    title: string;
+    detail?: string;
+  } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
-  const showToast = (title: string, detail?: string) => {
+  const showToast = (
+    variant: "success" | "error",
+    title: string,
+    detail?: string,
+  ) => {
     if (toastTimerRef.current) {
       window.clearTimeout(toastTimerRef.current);
     }
-    setToast({ title, detail });
+    setToast({ variant, title, detail });
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null);
       toastTimerRef.current = null;
-    }, 4000);
+    }, variant === "error" ? 5000 : 4000);
   };
 
   useEffect(() => {
@@ -138,11 +145,12 @@ export default function UsersManagementPage() {
       const res = await userApi.getById(id);
       setSelectedDetail(res.data);
     } catch (err) {
-      setError(
+      const msg =
         err instanceof Error
           ? err.message
-          : "Không thể tải chi tiết người dùng",
-      );
+          : "Không thể tải chi tiết người dùng";
+      setError(msg);
+      showToast("error", "Tải thông tin thất bại", msg);
       setDetailOpen(false);
     } finally {
       setDetailLoading(false);
@@ -155,46 +163,80 @@ export default function UsersManagementPage() {
       setSelectedDetail(res.data);
       setEditOpen(true);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Không thể tải dữ liệu chỉnh sửa",
-      );
+      const msg =
+        err instanceof Error ? err.message : "Không thể tải dữ liệu chỉnh sửa";
+      setError(msg);
+      showToast("error", "Tải dữ liệu thất bại", msg);
     }
   };
 
   const handleCreate = async (payload: CreateUserPayload) => {
-    const res = await userApi.create(payload);
-    setPage(0);
-    triggerReload();
-    showToast(
-      "Tạo tài khoản thành công",
-      `Đã tạo tài khoản @${res.data.username} (${res.data.fullName}).`,
-    );
+    try {
+      const res = await userApi.create(payload);
+      setPage(0);
+      triggerReload();
+      showToast(
+        "success",
+        "Tạo tài khoản thành công",
+        `Đã tạo tài khoản @${res.data.username} (${res.data.fullName}).`,
+      );
+    } catch (err) {
+      showToast(
+        "error",
+        "Tạo tài khoản thất bại",
+        err instanceof Error ? err.message : "Vui lòng kiểm tra lại thông tin.",
+      );
+      throw err;
+    }
   };
 
   const handleUpdate = async (id: number, payload: UpdateUserPayload) => {
-    const res = await userApi.update(id, payload);
-    triggerReload();
-    showToast(
-      "Cập nhật tài khoản thành công",
-      `Đã lưu thông tin và vai trò cho @${res.data.username}.`,
-    );
+    try {
+      const res = await userApi.update(id, payload);
+      triggerReload();
+      showToast(
+        "success",
+        "Cập nhật tài khoản thành công",
+        `Đã lưu thông tin và vai trò cho @${res.data.username}.`,
+      );
+    } catch (err) {
+      showToast(
+        "error",
+        "Cập nhật tài khoản thất bại",
+        err instanceof Error ? err.message : "Vui lòng thử lại sau.",
+      );
+      throw err;
+    }
   };
 
   const handleStatusConfirm = async (id: number, reason: string) => {
-    if (statusDialog.mode === "lock") {
-      const res = await userApi.lock(id, reason);
-      triggerReload();
+    try {
+      if (statusDialog.mode === "lock") {
+        const res = await userApi.lock(id, reason);
+        triggerReload();
+        showToast(
+          "success",
+          "Đã khóa tài khoản",
+          `Tài khoản @${res.data.username} đã bị khóa và thu hồi phiên đăng nhập.`,
+        );
+      } else {
+        const res = await userApi.unlock(id, reason);
+        triggerReload();
+        showToast(
+          "success",
+          "Đã mở khóa tài khoản",
+          `Tài khoản @${res.data.username} đã được khôi phục quyền truy cập.`,
+        );
+      }
+    } catch (err) {
       showToast(
-        "Đã khóa tài khoản",
-        `Tài khoản @${res.data.username} đã bị khóa và thu hồi phiên đăng nhập.`,
+        "error",
+        statusDialog.mode === "lock"
+          ? "Khóa tài khoản thất bại"
+          : "Mở khóa tài khoản thất bại",
+        err instanceof Error ? err.message : "Vui lòng thử lại sau.",
       );
-    } else {
-      const res = await userApi.unlock(id, reason);
-      triggerReload();
-      showToast(
-        "Đã mở khóa tài khoản",
-        `Tài khoản @${res.data.username} đã được khôi phục quyền truy cập.`,
-      );
+      throw err;
     }
   };
 
@@ -212,12 +254,26 @@ export default function UsersManagementPage() {
 
       {toast && (
         <div
-          role="status"
-          aria-live="polite"
-          className="fixed inset-e-5 top-20 z-9999 flex max-w-sm items-start gap-3 rounded-xl border border-emerald-200 bg-white p-4 shadow-theme-lg animate-in fade-in slide-in-from-top-2 duration-200 dark:border-emerald-500/30 dark:bg-gray-900"
+          role={toast.variant === "error" ? "alert" : "status"}
+          aria-live={toast.variant === "error" ? "assertive" : "polite"}
+          className={`fixed inset-e-5 top-20 z-9999 flex max-w-sm items-start gap-3 rounded-xl border bg-white p-4 shadow-theme-lg animate-in fade-in slide-in-from-top-2 duration-200 dark:bg-gray-900 ${
+            toast.variant === "error"
+              ? "border-red-200 dark:border-red-500/30"
+              : "border-emerald-200 dark:border-emerald-500/30"
+          }`}
         >
-          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
-            <CheckCircleIcon className="size-5" aria-hidden="true" />
+          <span
+            className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${
+              toast.variant === "error"
+                ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400"
+                : "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400"
+            }`}
+          >
+            {toast.variant === "error" ? (
+              <AlertIcon className="size-5" aria-hidden="true" />
+            ) : (
+              <CheckCircleIcon className="size-5" aria-hidden="true" />
+            )}
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-slate-900 dark:text-white">
