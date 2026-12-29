@@ -1,9 +1,12 @@
 import {
-  apiRequest,
-  buildQueryString,
+  ApiError,
+  apiGet,
+  apiPatch,
+  apiPost,
+  apiPut,
   USE_MOCK_API,
-  type PageResponse,
-} from "@/services/http";
+} from "@/services/api-client";
+import type { PageResponse } from "@/types/api";
 import {
   mockCreateUser,
   mockGetUser,
@@ -31,13 +34,10 @@ async function withMockFallback<T>(
     const data = await realCall();
     return { data, isMock: false };
   } catch (err) {
-    // When backend/auth isn't running locally yet, fall back to mock data for TypeError (network error) or 401
     const isNetworkOrUnauth =
       err instanceof TypeError ||
-      (typeof err === "object" &&
-        err !== null &&
-        "status" in err &&
-        (err as { status: number }).status === 401);
+      (err instanceof ApiError &&
+        (err.code === "NETWORK_ERROR" || err.status === 401));
     if (isNetworkOrUnauth) {
       return { data: mockCall(), isMock: true };
     }
@@ -47,66 +47,62 @@ async function withMockFallback<T>(
 
 export const userApi = {
   list(filter: UserFilter) {
-    const qs = buildQueryString({
-      keyword: filter.keyword,
-      role: filter.role,
-      status: filter.status,
-      page: filter.page ?? 0,
-      size: filter.size ?? 10,
-    });
     return withMockFallback(
-      () => apiRequest<PageResponse<UserSummary>>(`/api/users${qs}`),
+      async () => {
+        const res = await apiGet<PageResponse<UserSummary>>("/api/users", {
+          params: {
+            keyword: filter.keyword?.trim() || undefined,
+            role: filter.role || undefined,
+            status: filter.status || undefined,
+            page: filter.page ?? 0,
+            size: filter.size ?? 10,
+            sortBy: "createdAt",
+            sortDir: "desc",
+          },
+        });
+        return res.data;
+      },
       () => mockListUsers(filter),
     );
   },
 
   getById(id: number) {
     return withMockFallback(
-      () => apiRequest<UserDetail>(`/api/users/${id}`),
+      async () => (await apiGet<UserDetail>(`/api/users/${id}`)).data,
       () => mockGetUser(id),
     );
   },
 
   create(payload: CreateUserPayload) {
     return withMockFallback(
-      () =>
-        apiRequest<UserDetail>("/api/users", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        }),
+      async () => (await apiPost<UserDetail>("/api/users", payload)).data,
       () => mockCreateUser(payload),
     );
   },
 
   update(id: number, payload: UpdateUserPayload) {
     return withMockFallback(
-      () =>
-        apiRequest<UserDetail>(`/api/users/${id}`, {
-          method: "PUT",
-          body: JSON.stringify(payload),
-        }),
+      async () => (await apiPut<UserDetail>(`/api/users/${id}`, payload)).data,
       () => mockUpdateUser(id, payload),
     );
   },
 
   lock(id: number, reason: string) {
     return withMockFallback(
-      () =>
-        apiRequest<UserDetail>(`/api/users/${id}/lock`, {
-          method: "PATCH",
-          body: JSON.stringify({ reason }),
-        }),
+      async () =>
+        (await apiPatch<UserDetail>(`/api/users/${id}/lock`, { reason })).data,
       () => mockLockUser(id, reason),
     );
   },
 
   unlock(id: number, reason?: string) {
     return withMockFallback(
-      () =>
-        apiRequest<UserDetail>(`/api/users/${id}/unlock`, {
-          method: "PATCH",
-          body: JSON.stringify({ reason: reason || null }),
-        }),
+      async () =>
+        (
+          await apiPatch<UserDetail>(`/api/users/${id}/unlock`, {
+            reason: reason || null,
+          })
+        ).data,
       () => mockUnlockUser(id, reason),
     );
   },

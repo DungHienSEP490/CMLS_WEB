@@ -1,5 +1,5 @@
 import { appendMockAuditLog } from "@/pages/main/audit-logs/mock-data";
-import type { PageResponse } from "@/services/http";
+import type { PageResponse } from "@/types/api";
 import type {
   CreateUserPayload,
   UpdateUserPayload,

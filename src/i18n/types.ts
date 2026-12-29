@@ -1,6 +1,6 @@
-import type en from "@/messages/en.json"; // type-only, zero bundle cost
+import type vi from "@/messages/vi.json"; // type-only, zero bundle cost
 
-export type Messages = typeof en;
+export type Messages = typeof vi;
 
 /** Every dot-path in Messages that points to an object (= a valid namespace). */
 type NamespacePaths<T, P extends string = ""> = {
