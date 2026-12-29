@@ -1,8 +1,7 @@
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { PageMeta } from "@/components/shared/page-meta";
 import { Card, CardContent } from "@/components/ui/card";
-import { useTranslations } from "@/i18n";
-import { ApiError } from "@/services/api-client";
+import { getApiErrorMessage, useTranslations } from "@/i18n";
 import { getCustomers } from "@/services/customer.service";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -172,9 +171,7 @@ export default function CustomersPage() {
         setCustomers([]);
         setTotalElements(0);
         setTotalPages(0);
-        setErrorMessage(
-          err instanceof ApiError ? err.message : t("error.fallback"),
-        );
+        setErrorMessage(getApiErrorMessage(err, t("error.fallback")));
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);

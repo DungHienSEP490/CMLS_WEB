@@ -1,3 +1,4 @@
+export { getApiErrorMessage } from "./error-message";
 export {
   getTranslations,
   useChangeLocale,
