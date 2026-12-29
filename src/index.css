@@ -238,6 +238,16 @@
     display: none;
     -webkit-appearance: none;
   }
+
+  /* Restore clickable native date picker indicator when needed */
+  input[type="date"].native-date-picker::-webkit-calendar-picker-indicator {
+    display: block;
+    cursor: pointer;
+    opacity: 0.7;
+  }
+  .dark input[type="date"].native-date-picker::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
 }
 
 /* third-party libraries CSS */

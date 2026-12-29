@@ -263,7 +263,11 @@ export function CreateUserDialog({
 
                   <Field>
                     <FieldLabel>Ngày hết hạn GPLX</FieldLabel>
-                    <Input type="date" {...register("licenseExpiryDate")} />
+                    <Input
+                      type="date"
+                      className="native-date-picker cursor-pointer"
+                      {...register("licenseExpiryDate")}
+                    />
                   </Field>
 
                   <div className="sm:col-span-2">

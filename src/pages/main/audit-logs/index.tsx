@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  CalendarIcon,
   DollarIcon,
   EyeIcon,
   ListIcon,
@@ -21,7 +22,7 @@ import {
 import { auditLogApi } from "@/services/audit-log.service";
 import { userApi } from "@/services/user.service";
 import type { UserSummary } from "@/pages/main/users/types";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuditLogDetailDialog } from "./components/audit-log-detail-dialog";
 import {
   AUDIT_MODULE_LABELS,
@@ -48,6 +49,21 @@ export default function AuditLogsPage() {
   const [action, setAction] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const fromDateRef = useRef<HTMLInputElement>(null);
+  const toDateRef = useRef<HTMLInputElement>(null);
+
+  const openDatePicker = (ref: React.RefObject<HTMLInputElement | null>) => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    if (typeof el.showPicker === "function") {
+      try {
+        el.showPicker();
+      } catch {
+        // Fallback: browser handles focus/click natively
+      }
+    }
+  };
 
   // Detail modal
   const [selectedLog, setSelectedLog] = useState<AuditLogItem | null>(null);
@@ -225,97 +241,147 @@ export default function AuditLogsPage() {
         {/* Main Panel */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-theme-xs dark:border-gray-800 dark:bg-white/[0.03]">
           {/* Filter bar */}
-          <div className="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-            <select
-              aria-label="Lọc theo người thực hiện"
-              className={selectClassName}
-              value={actorUserId}
-              onChange={(e) => {
-                setActorUserId(e.target.value ? Number(e.target.value) : "");
-                setPage(0);
-              }}
-            >
-              <option value="">Tất cả người dùng</option>
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.fullName} (@{u.username})
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Lọc theo phân hệ"
-              className={selectClassName}
-              value={module}
-              onChange={(e) => {
-                setModule(e.target.value as AuditModule | "");
-                setPage(0);
-              }}
-            >
-              <option value="">Tất cả phân hệ</option>
-              {(Object.keys(AUDIT_MODULE_LABELS) as AuditModule[]).map((m) => (
-                <option key={m} value={m}>
-                  {AUDIT_MODULE_LABELS[m]}
-                </option>
-              ))}
-            </select>
-
-            <div className="relative">
-              <SearchIcon
-                className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <Input
-                aria-label="Lọc theo loại hành động"
-                className="h-10 rounded-lg ps-9 text-sm"
-                placeholder="Hành động (LOCK_USER, VOID...)"
-                value={action}
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="lg:col-span-3">
+              <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-gray-400">
+                Người thực hiện
+              </label>
+              <select
+                aria-label="Lọc theo người thực hiện"
+                className={`${selectClassName} w-full`}
+                value={actorUserId}
                 onChange={(e) => {
-                  setAction(e.target.value);
+                  setActorUserId(e.target.value ? Number(e.target.value) : "");
                   setPage(0);
                 }}
-              />
+              >
+                <option value="">Tất cả người dùng</option>
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.fullName} (@{u.username})
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <Input
-              type="date"
-              aria-label="Từ ngày"
-              className="h-10 rounded-lg text-sm"
-              value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
-                setPage(0);
-              }}
-            />
-
-            <div className="flex items-center gap-2">
-              <Input
-                type="date"
-                aria-label="Đến ngày"
-                className="h-10 rounded-lg text-sm"
-                value={toDate}
+            <div className="lg:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-gray-400">
+                Phân hệ
+              </label>
+              <select
+                aria-label="Lọc theo phân hệ"
+                className={`${selectClassName} w-full`}
+                value={module}
                 onChange={(e) => {
-                  setToDate(e.target.value);
+                  setModule(e.target.value as AuditModule | "");
                   setPage(0);
                 }}
-              />
-              {hasFilters && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="cursor-pointer"
-                  onClick={() => {
-                    setActorUserId("");
-                    setModule("");
-                    setAction("");
-                    setFromDate("");
-                    setToDate("");
+              >
+                <option value="">Tất cả phân hệ</option>
+                {(Object.keys(AUDIT_MODULE_LABELS) as AuditModule[]).map(
+                  (m) => (
+                    <option key={m} value={m}>
+                      {AUDIT_MODULE_LABELS[m]}
+                    </option>
+                  ),
+                )}
+              </select>
+            </div>
+
+            <div className="lg:col-span-3">
+              <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-gray-400">
+                Loại hành động
+              </label>
+              <div className="relative">
+                <SearchIcon
+                  className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <Input
+                  aria-label="Lọc theo loại hành động"
+                  className="h-10 rounded-lg ps-9 pe-3 text-sm"
+                  placeholder="vd: LOCK_USER, VOID_PAYMENT..."
+                  value={action}
+                  onChange={(e) => {
+                    setAction(e.target.value);
                     setPage(0);
                   }}
+                />
+              </div>
+            </div>
+
+            <div className="lg:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-gray-400">
+                Từ ngày
+              </label>
+              <div className="relative">
+                <Input
+                  ref={fromDateRef}
+                  type="date"
+                  aria-label="Từ ngày"
+                  className="h-10 cursor-pointer rounded-lg ps-3 pe-9 text-sm"
+                  value={fromDate}
+                  onClick={() => openDatePicker(fromDateRef)}
+                  onChange={(e) => {
+                    setFromDate(e.target.value);
+                    setPage(0);
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-label="Mở lịch chọn từ ngày"
+                  onClick={() => openDatePicker(fromDateRef)}
+                  className="absolute inset-e-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 transition-colors hover:text-slate-700 dark:hover:text-white"
                 >
-                  Xóa
-                </Button>
-              )}
+                  <CalendarIcon className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-2">
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-xs font-medium text-slate-500 dark:text-gray-400">
+                  Đến ngày
+                </label>
+                {hasFilters && (
+                  <button
+                    type="button"
+                    className="cursor-pointer text-xs font-medium text-[#EA580C] hover:underline"
+                    onClick={() => {
+                      setActorUserId("");
+                      setModule("");
+                      setAction("");
+                      setFromDate("");
+                      setToDate("");
+                      setPage(0);
+                    }}
+                  >
+                    Xóa bộ lọc
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <Input
+                  ref={toDateRef}
+                  type="date"
+                  aria-label="Đến ngày"
+                  className="h-10 cursor-pointer rounded-lg ps-3 pe-9 text-sm"
+                  value={toDate}
+                  onClick={() => openDatePicker(toDateRef)}
+                  onChange={(e) => {
+                    setToDate(e.target.value);
+                    setPage(0);
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-label="Mở lịch chọn đến ngày"
+                  onClick={() => openDatePicker(toDateRef)}
+                  className="absolute inset-e-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 transition-colors hover:text-slate-700 dark:hover:text-white"
+                >
+                  <CalendarIcon className="size-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
 
