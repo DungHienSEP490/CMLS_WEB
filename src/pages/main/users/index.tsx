@@ -26,7 +26,7 @@ import { useEffect, useState } from "react";
 import { UserDetailDialog } from "./components/user-detail-dialog";
 import { CreateUserDialog, EditUserDialog } from "./components/user-form-dialog";
 import { UserStatusDialog } from "./components/user-status-dialog";
-import { userApi } from "./service";
+import { userApi } from "@/services/user.service";
 import {
   USER_ROLE_LABELS,
   USER_STATUS_LABELS,

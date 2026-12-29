@@ -18,11 +18,11 @@ import {
   SearchIcon,
   TruckDeliveryIcon,
 } from "@/icons";
-import { userApi } from "@/pages/main/users/service";
+import { auditLogApi } from "@/services/audit-log.service";
+import { userApi } from "@/services/user.service";
 import type { UserSummary } from "@/pages/main/users/types";
 import { useEffect, useState } from "react";
 import { AuditLogDetailDialog } from "./components/audit-log-detail-dialog";
-import { auditLogApi } from "./service";
 import {
   AUDIT_MODULE_LABELS,
   type AuditLogItem,

@@ -1,4 +1,19 @@
 import {
+  mockCreateUser,
+  mockGetUser,
+  mockListUsers,
+  mockLockUser,
+  mockUnlockUser,
+  mockUpdateUser,
+} from "@/pages/main/users/mock-data";
+import type {
+  CreateUserPayload,
+  UpdateUserPayload,
+  UserDetail,
+  UserFilter,
+  UserSummary,
+} from "@/pages/main/users/types";
+import {
   ApiError,
   apiGet,
   apiPatch,
@@ -7,21 +22,6 @@ import {
   USE_MOCK_API,
 } from "@/services/api-client";
 import type { PageResponse } from "@/types/api";
-import {
-  mockCreateUser,
-  mockGetUser,
-  mockListUsers,
-  mockLockUser,
-  mockUnlockUser,
-  mockUpdateUser,
-} from "./mock-data";
-import type {
-  CreateUserPayload,
-  UpdateUserPayload,
-  UserDetail,
-  UserFilter,
-  UserSummary,
-} from "./types";
 
 async function withMockFallback<T>(
   realCall: () => Promise<T>,
