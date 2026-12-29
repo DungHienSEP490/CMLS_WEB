@@ -20,9 +20,10 @@ import {
   SearchIcon,
   TruckDeliveryIcon,
   UsersIcon,
+  XIcon,
 } from "@/icons";
 import { getInitials } from "@/utils";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { UserDetailDialog } from "./components/user-detail-dialog";
 import { CreateUserDialog, EditUserDialog } from "./components/user-form-dialog";
 import { UserStatusDialog } from "./components/user-status-dialog";
@@ -49,7 +50,30 @@ export default function UsersManagementPage() {
   const [loading, setLoading] = useState(true);
   const [isMockMode, setIsMockMode] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ title: string; detail?: string } | null>(
+    null,
+  );
+  const toastTimerRef = useRef<number | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+
+  const showToast = (title: string, detail?: string) => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast({ title, detail });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 4000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Filters
   const [keyword, setKeyword] = useState("");
@@ -138,23 +162,40 @@ export default function UsersManagementPage() {
   };
 
   const handleCreate = async (payload: CreateUserPayload) => {
-    await userApi.create(payload);
+    const res = await userApi.create(payload);
     setPage(0);
     triggerReload();
+    showToast(
+      "Tạo tài khoản thành công",
+      `Đã tạo tài khoản @${res.data.username} (${res.data.fullName}).`,
+    );
   };
 
   const handleUpdate = async (id: number, payload: UpdateUserPayload) => {
-    await userApi.update(id, payload);
+    const res = await userApi.update(id, payload);
     triggerReload();
+    showToast(
+      "Cập nhật tài khoản thành công",
+      `Đã lưu thông tin và vai trò cho @${res.data.username}.`,
+    );
   };
 
   const handleStatusConfirm = async (id: number, reason: string) => {
     if (statusDialog.mode === "lock") {
-      await userApi.lock(id, reason);
+      const res = await userApi.lock(id, reason);
+      triggerReload();
+      showToast(
+        "Đã khóa tài khoản",
+        `Tài khoản @${res.data.username} đã bị khóa và thu hồi phiên đăng nhập.`,
+      );
     } else {
-      await userApi.unlock(id, reason);
+      const res = await userApi.unlock(id, reason);
+      triggerReload();
+      showToast(
+        "Đã mở khóa tài khoản",
+        `Tài khoản @${res.data.username} đã được khôi phục quyền truy cập.`,
+      );
     }
-    triggerReload();
   };
 
   const activeCount = users.filter((u) => u.status === "ACTIVE").length;
@@ -168,6 +209,36 @@ export default function UsersManagementPage() {
         description="Quản lý tài khoản nhân viên nội bộ và tài xế trong hệ thống CMLS"
       />
       <PageBreadcrumb pageTitle="Quản lý người dùng" />
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-e-5 top-20 z-9999 flex max-w-sm items-start gap-3 rounded-xl border border-emerald-200 bg-white p-4 shadow-theme-lg animate-in fade-in slide-in-from-top-2 duration-200 dark:border-emerald-500/30 dark:bg-gray-900"
+        >
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+            <CheckCircleIcon className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+              {toast.title}
+            </p>
+            {toast.detail && (
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-gray-300">
+                {toast.detail}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label="Đóng thông báo"
+            onClick={() => setToast(null)}
+            className="cursor-pointer rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-gray-800 dark:hover:text-white"
+          >
+            <XIcon className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <div className="space-y-5">
         {isMockMode && (
