@@ -6,6 +6,8 @@ React 19 web application built on TailAdmin React template: Vite 8 · TypeScript
 
 Before implementing features or making commits, read and follow:
 - [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) — Architecture, coding conventions, and step-by-step feature playbook.
+- [docs/UI_UX_DESIGN_GUIDE.md](docs/UI_UX_DESIGN_GUIDE.md) — UI/UX standards, CMLS color/status semantics, Vietnam data formatting, and pre-PR checklist (derived from `ui-ux-pro-max`).
+- [design-system/cmls/MASTER.md](design-system/cmls/MASTER.md) — Master Design System tokens & rules (check `design-system/cmls/pages/<page>.md` overrides first when present).
 - [docs/GIT_CONVENTIONS.md](docs/GIT_CONVENTIONS.md) — Branching (`dev` → `<type>/<short-description>`), Conventional Commits 1.0.0, and PR template.
 
 ## Commands

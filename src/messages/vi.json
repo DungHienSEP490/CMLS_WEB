@@ -48,6 +48,8 @@
       "createInvoice": "Create Invoice",
       "transactions": "Transactions",
       "singleTransaction": "Single Transaction",
+      "users": "Quản lý người dùng",
+      "auditLogs": "Nhật ký hệ thống",
       "calendar": "Calendar",
       "customers": "Khách hàng",
       "userProfile": "User Profile",

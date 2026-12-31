@@ -4,6 +4,8 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8080"
 ).replace(/\/+$/, "");
 
+export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API === "true";
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -55,8 +57,10 @@ function getAccessToken(): string | null {
   }
 }
 
-export async function apiGet<T>(
+async function request<T>(
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
+  body?: unknown,
   options: RequestOptions = {},
 ): Promise<ApiResponse<T>> {
   const url = buildUrl(path, options.params);
@@ -64,6 +68,10 @@ export async function apiGet<T>(
     Accept: "application/json",
     ...options.headers,
   };
+
+  if (body !== undefined && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json";
+  }
 
   const token = getAccessToken();
   if (token) {
@@ -73,8 +81,9 @@ export async function apiGet<T>(
   let response: Response;
   try {
     response = await fetch(url, {
-      method: "GET",
+      method,
       headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: options.signal,
     });
   } catch (err) {
@@ -106,4 +115,42 @@ export async function apiGet<T>(
   }
 
   return payload;
+}
+
+export function apiGet<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<ApiResponse<T>> {
+  return request<T>("GET", path, undefined, options);
+}
+
+export function apiPost<T>(
+  path: string,
+  body?: unknown,
+  options: RequestOptions = {},
+): Promise<ApiResponse<T>> {
+  return request<T>("POST", path, body, options);
+}
+
+export function apiPut<T>(
+  path: string,
+  body?: unknown,
+  options: RequestOptions = {},
+): Promise<ApiResponse<T>> {
+  return request<T>("PUT", path, body, options);
+}
+
+export function apiPatch<T>(
+  path: string,
+  body?: unknown,
+  options: RequestOptions = {},
+): Promise<ApiResponse<T>> {
+  return request<T>("PATCH", path, body, options);
+}
+
+export function apiDelete<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<ApiResponse<T>> {
+  return request<T>("DELETE", path, undefined, options);
 }

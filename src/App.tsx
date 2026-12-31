@@ -1,4 +1,5 @@
 import AppLayout from "@/components/layout/app-layout";
+import AuditLogsPage from "@/pages/main/audit-logs";
 import CalendarPage from "@/pages/main/calendar";
 import CustomersPage from "@/pages/main/customers";
 import EcommercePage from "@/pages/main/dashboard/ecommerce";
@@ -6,6 +7,7 @@ import FormElementsPage from "@/pages/main/forms/form-elements";
 import { BlankPage, Error404Page } from "@/pages/main/pages";
 import ProfilePage from "@/pages/main/profile";
 import BasicTablesPage from "@/pages/main/tables/basic-tables";
+import UsersManagementPage from "@/pages/main/users";
 import { AuthLayout, SignInPage, SignUpPage } from "@/pages/others/auth";
 import BarChartPage from "@/pages/others/charts/bar-chart";
 import LineChartPage from "@/pages/others/charts/line-chart";
@@ -24,6 +26,10 @@ export default function App() {
       {/* Dashboard Layout */}
       <Route element={<AppLayout />}>
         <Route index element={<EcommercePage />} />
+
+        {/* CMLS Modules */}
+        <Route path="/users" element={<UsersManagementPage />} />
+        <Route path="/audit-logs" element={<AuditLogsPage />} />
 
         {/* Others Page */}
         <Route path="/customers" element={<CustomersPage />} />
